@@ -1,0 +1,7 @@
+{
+  "name": "TrackIT",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
