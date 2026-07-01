@@ -1,0 +1,888 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-officers">
+  <div class="admin-login-wrapper">
+    <div class="officers-bg" aria-hidden="true">
+      <div class="officers-bg__wash"></div>
+    </div>
+
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="officers"></app-admin-top-nav>
+
+      <main class="admin-shell__body officers-main">
+        <header class="officers-header">
+          <div class="officers-header__text">
+            <h1 class="officers-header__title">Officers</h1>
+            <p class="officers-header__subtitle">Manage student organization officers, positions, credentials, and attendance records.</p>
+          </div>
+          <div class="officers-header__actions">
+            <button type="button" class="btn btn--secondary" (click)="openPreviousOfficers()">
+              <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+              <span>Previous Officers</span>
+              <span class="btn-count" *ngIf="previousOfficerTotalCount > 0">{{ previousOfficerTotalCount }}</span>
+            </button>
+            <button type="button" class="btn btn--secondary" (click)="openAddOrgModal()">
+              <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+              <span>Add organization</span>
+            </button>
+            <button type="button" class="btn btn--primary" (click)="openAddOfficerModal()">
+              <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+              <span>Add officer</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="officers-overview" aria-label="Officer summary">
+          <article class="overview-stat">
+            <span class="overview-stat__label">Total officers</span>
+            <span class="overview-stat__value">{{ totalOfficersCount }}</span>
+          </article>
+          <article class="overview-stat">
+            <span class="overview-stat__label">Organizations</span>
+            <span class="overview-stat__value">{{ totalOrganizationsCount }}</span>
+          </article>
+          <article class="overview-stat">
+            <span class="overview-stat__label">Event attendance</span>
+            <span class="overview-stat__value">{{ totalEventAttendance }}</span>
+          </article>
+          <article class="overview-stat">
+            <span class="overview-stat__label">Daily attendance</span>
+            <span class="overview-stat__value">{{ totalDailyAttendance }}</span>
+          </article>
+        </section>
+
+        <section class="officers-content">
+          <article *ngFor="let org of orgService.organizations" class="org-panel">
+            <header class="org-panel__header">
+              <div class="org-panel__brand">
+                <button
+                  type="button"
+                  class="org-panel__logo-btn"
+                  (click)="openOrgLogoPicker(org.id)"
+                  [attr.aria-label]="'Change ' + org.name + ' logo'"
+                  title="Change organization logo">
+                  <span class="org-panel__logo">
+                    <img *ngIf="org.logoUrl" [src]="org.logoUrl" [alt]="org.name + ' logo'" />
+                    <span *ngIf="!org.logoUrl" class="org-panel__initial">{{ org.name.charAt(0) }}</span>
+                  </span>
+                  <span class="org-panel__logo-hint">
+                    <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+                  </span>
+                </button>
+                <input
+                  type="file"
+                  accept="image/*"
+                  class="org-panel__logo-input"
+                  [id]="'org-logo-input-' + org.id"
+                  (change)="onOrgLogoSelected($event, org.id)" />
+                <div class="org-panel__meta">
+                  <div class="org-panel__name-row">
+                    <ng-container *ngIf="isEditingOrgName(org.id); else orgNameDisplay">
+                      <input type="text"
+                             class="org-panel__name-input"
+                             [(ngModel)]="orgNameEditDraft"
+                             [name]="'editOrgName_' + org.id"
+                             (click)="$event.stopPropagation()"
+                             (keydown.enter)="saveEditOrgName(org.id, $event)"
+                             (keydown.escape)="cancelEditOrgName(); $event.stopPropagation()" />
+                      <button type="button"
+                              class="org-panel__name-action org-panel__name-action--save"
+                              (click)="saveEditOrgName(org.id, $event)"
+                              title="Save organization name">
+                        <ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>
+                      </button>
+                      <button type="button"
+                              class="org-panel__name-action"
+                              (click)="cancelEditOrgName(); $event.stopPropagation()"
+                              title="Cancel">
+                        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+                      </button>
+                    </ng-container>
+                    <ng-template #orgNameDisplay>
+                      <h2 class="org-panel__name">{{ org.name }}</h2>
+                      <button type="button"
+                              class="org-panel__name-action"
+                              (click)="startEditOrgName(org, $event)"
+                              [attr.aria-label]="'Edit ' + org.name + ' name'"
+                              title="Edit organization name">
+                        <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                      </button>
+                    </ng-template>
+                  </div>
+                  <p class="modal-hint modal-hint--error org-panel__name-error" *ngIf="isEditingOrgName(org.id) && orgNameEditError">
+                    {{ orgNameEditError }}
+                  </p>
+                  <p class="org-panel__stats">
+                    {{ getOfficersByOrgId(org.id).length }} officer(s) ·
+                    {{ getTotalAttendanceForOrg(org.id) }} events ·
+                    {{ getTotalDailyAttendanceForOrg(org.id) }} days
+                  </p>
+                  <p class="org-panel__logo-note">Click logo to change · pencil icon to rename</p>
+                </div>
+              </div>
+              <button type="button"
+                      class="org-panel__remove-btn"
+                      (click)="openRemoveOrgConfirm(org)"
+                      [disabled]="!canRemoveOrganization(org)"
+                      [attr.aria-label]="canRemoveOrganization(org) ? 'Remove organization' : 'Cannot remove the only organization'"
+                      [title]="canRemoveOrganization(org) ? 'Remove organization' : 'Cannot remove the only organization'">
+                <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+              </button>
+            </header>
+
+            <div class="org-panel__body" *ngIf="getOfficersByOrgId(org.id).length > 0">
+              <div class="officers-table-wrap">
+                <table class="officers-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Officer</th>
+                      <th scope="col">Position</th>
+                      <th scope="col">Year &amp; section</th>
+                      <th scope="col">Username</th>
+                      <th scope="col">Attendance</th>
+                      <th scope="col" class="officers-table__actions-col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let officer of getOfficersByOrgId(org.id); trackBy: trackOfficer">
+                      <td>
+                        <button type="button" class="officer-name-cell" (click)="openProfileModal(officer)" title="View profile">
+                          <span class="officer-avatar">
+                            <img [src]="officersService.getProfilePictureUrl(officer)" alt="" />
+                          </span>
+                          <span class="officer-name-cell__text">{{ officer.name }}</span>
+                        </button>
+                      </td>
+                      <td data-label="Position">{{ officer.position }}</td>
+                      <td data-label="Year & section">{{ officer.yearLevel || '—' }}{{ officer.section || '' }}</td>
+                      <td data-label="Username" class="officers-table__email">{{ officer.email }}</td>
+                      <td data-label="Attendance">
+                        <div class="attendance-pills">
+                          <span class="attendance-pill">
+                            <ion-icon name="checkmark-done-outline" aria-hidden="true"></ion-icon>
+                            {{ officer.attendanceCount }} events
+                          </span>
+                          <span class="attendance-pill">
+                            <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                            {{ officer.dailyAttendanceCount }} days
+                          </span>
+                        </div>
+                      </td>
+                      <td class="officers-table__actions-col" data-label="Actions">
+                        <div class="table-actions">
+                          <button type="button" class="table-action" (click)="openProfileModal(officer)" title="View profile">
+                            <ion-icon name="eye-outline" aria-hidden="true"></ion-icon>
+                          </button>
+                          <button type="button" class="table-action" (click)="openEditPosition(officer)" title="Edit position">
+                            <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                          </button>
+                          <button type="button" class="table-action table-action--add" (click)="openAddAttendance(officer)" title="Add attendance">
+                            <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+                          </button>
+                          <button type="button" class="table-action table-action--minus" (click)="openReduceAttendance(officer)" title="Reduce attendance">
+                            <ion-icon name="remove-outline" aria-hidden="true"></ion-icon>
+                          </button>
+                          <button type="button" class="table-action table-action--danger" (click)="openDeleteConfirm(officer)" title="Delete officer">
+                            <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="org-empty" *ngIf="getOfficersByOrgId(org.id).length === 0">
+              <ion-icon name="people-outline" class="org-empty__icon" aria-hidden="true"></ion-icon>
+              <p>No officers registered under {{ org.name }}.</p>
+              <button type="button" class="btn btn--secondary" (click)="openAddOfficerModal()">Add officer</button>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Officer Profile Modal -->
+  <div class="modal-overlay modal-overlay--profile" *ngIf="showProfileModal && officerToViewProfile" (click)="closeProfileModal()">
+    <div class="modal-dialog modal-dialog--profile" (click)="$event.stopPropagation()">
+      <div class="modal-header modal-header--profile">
+        <h3>Officer Profile</h3>
+        <button class="modal-close" (click)="closeProfileModal()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body modal-body--profile">
+        <ng-container *ngIf="!profileEditMode">
+          <!-- View mode -->
+          <div class="profile-view">
+            <div class="profile-photo-wrap">
+              <div class="profile-photo">
+                <img [src]="officersService.getProfilePictureUrl(officerToViewProfile)" alt="" />
+              </div>
+            </div>
+            <h2 class="profile-name">{{ officerToViewProfile?.name }}</h2>
+            <p class="profile-position">{{ officerToViewProfile?.position }}</p>
+            <div class="profile-grid">
+              <div class="profile-field" *ngIf="officerToViewProfile?.studentId">
+                <span class="profile-label">Student ID</span>
+                <span class="profile-value">{{ officerToViewProfile.studentId }}</span>
+              </div>
+              <div class="profile-field" *ngIf="officerToViewProfile?.phone">
+                <span class="profile-label">Phone</span>
+                <span class="profile-value">{{ officerToViewProfile.phone }}</span>
+              </div>
+              <div class="profile-field">
+                <span class="profile-label">Year & Section</span>
+                <span class="profile-value">{{ officerToViewProfile?.yearLevel }}{{ officerToViewProfile?.section }}</span>
+              </div>
+              <div class="profile-field">
+                <span class="profile-label">Username</span>
+                <span class="profile-value">{{ officerToViewProfile?.email }}</span>
+              </div>
+              <div class="profile-field">
+                <span class="profile-label">Organization</span>
+                <span class="profile-value">{{ getOrgName(officerToViewProfile?.organizationId) }}</span>
+              </div>
+              <div class="profile-field profile-field--full" *ngIf="officerToViewProfile?.bio">
+                <span class="profile-label">Bio</span>
+                <p class="profile-value profile-value--bio">{{ officerToViewProfile.bio }}</p>
+              </div>
+              <div class="profile-field profile-field--full" *ngIf="officerToViewProfile?.hobby">
+                <span class="profile-label">Hobby</span>
+                <span class="profile-value">{{ officerToViewProfile.hobby }}</span>
+              </div>
+              <div class="profile-field profile-field--full" *ngIf="officerToViewProfile?.achievements?.length">
+                <span class="profile-label">Achievements</span>
+                <ul class="profile-achievements">
+                  <li *ngFor="let a of officerToViewProfile.achievements">{{ a }}</li>
+                </ul>
+              </div>
+            </div>
+            <div class="profile-attendance">
+              <span class="profile-badge"><ion-icon name="checkmark-done-outline"></ion-icon> {{ officerToViewProfile?.attendanceCount }} events</span>
+              <span class="profile-badge"><ion-icon name="calendar-outline"></ion-icon> {{ officerToViewProfile?.dailyAttendanceCount }} days</span>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button type="button" class="modal-btn modal-btn--cancel" (click)="closeProfileModal()">Close</button>
+            <button type="button" class="modal-btn modal-btn--save" (click)="startProfileEdit()">
+              <ion-icon name="create-outline"></ion-icon>
+              Edit profile
+            </button>
+          </div>
+        </ng-container>
+        <ng-container *ngIf="profileEditMode">
+          <!-- Edit mode -->
+          <div class="profile-edit">
+            <div class="profile-edit-photo">
+              <div class="profile-photo profile-photo--edit" *ngIf="profileEditPhotoUrl">
+                <img [src]="profileEditPhotoUrl" alt="" />
+              </div>
+              <div class="profile-photo profile-photo--placeholder profile-photo--edit" *ngIf="!profileEditPhotoUrl">
+                <ion-icon name="person-outline"></ion-icon>
+              </div>
+              <div class="profile-photo-actions">
+                <input type="file" #profilePhotoInput accept="image/*" (change)="onProfilePhotoSelected($event)" class="profile-file-input" />
+                <button type="button" class="profile-photo-btn profile-photo-btn--change" (click)="requestChangeProfilePhoto()">
+                  <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+                  <span>Change photo</span>
+                </button>
+                <button type="button" class="profile-photo-btn profile-photo-btn--remove" (click)="requestRemoveProfilePhoto()" *ngIf="profileEditPhotoUrl">
+                  <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                  <span>Remove</span>
+                </button>
+              </div>
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Full name</label>
+              <input type="text" class="modal-input" [(ngModel)]="profileEditName" placeholder="Full name" />
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Student ID</label>
+              <input type="text" class="modal-input" [(ngModel)]="profileEditStudentId" placeholder="Student ID (optional)" />
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Phone</label>
+              <input type="tel" class="modal-input" [(ngModel)]="profileEditPhone" placeholder="Phone number (optional)" />
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Year</label>
+              <input type="text" class="modal-input" [(ngModel)]="profileEditYear" placeholder="e.g. 1, 2, 3, 4" />
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Section</label>
+              <input type="text" class="modal-input" [(ngModel)]="profileEditSection" placeholder="e.g. A, B, C" />
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Username</label>
+              <input type="email" class="modal-input" [(ngModel)]="profileEditEmail" placeholder="Username (email)" />
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Position</label>
+              <input type="text" class="modal-input" [(ngModel)]="profileEditPosition" placeholder="Position" />
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Bio</label>
+              <textarea class="modal-input modal-textarea" [(ngModel)]="profileEditBio" placeholder="Short bio (optional)" rows="3"></textarea>
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Hobby</label>
+              <input type="text" class="modal-input" [(ngModel)]="profileEditHobby" placeholder="Hobbies or interests (optional)" />
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label">Achievements (one per line)</label>
+              <textarea class="modal-input modal-textarea" [(ngModel)]="profileEditAchievementsText" placeholder="Enter each achievement on a new line" rows="4"></textarea>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button type="button" class="modal-btn modal-btn--cancel" (click)="cancelProfileEdit()">Cancel</button>
+            <button type="button" class="modal-btn modal-btn--save" (click)="requestSaveProfileConfirm()">Save changes</button>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Position Modal -->
+  <div class="modal-overlay" *ngIf="showEditPositionModal" (click)="closeEditPosition()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Edit Position</h3>
+        <button class="modal-close" (click)="closeEditPosition()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-label">Officer: <strong>{{ selectedOfficer?.name }}</strong></p>
+        <p class="modal-hint" *ngIf="selectedOfficer">Organization: {{ getOrgName(selectedOfficer.organizationId) }}</p>
+        <label class="modal-label">Position</label>
+        <ng-container *ngIf="selectedOfficer">
+          <ng-container *ngTemplateOutlet="positionPicker; context: {
+            orgId: selectedOfficer.organizationId,
+            context: 'edit',
+            selected: editPositionValue,
+            disabled: false,
+            error: editPositionCustomPositionError
+          }"></ng-container>
+        </ng-container>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeEditPosition()">Cancel</button>
+        <button type="button" class="modal-btn modal-btn--save"
+                (click)="requestSavePositionConfirm()"
+                [disabled]="!editPositionValue || !availablePositionsForEdit.includes(editPositionValue)">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" *ngIf="showDeleteConfirmModal" (click)="closeDeleteConfirm()">
+    <div class="modal-dialog modal-dialog--danger" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Delete Officer Account</h3>
+        <button class="modal-close" (click)="closeDeleteConfirm()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-warning">Are you sure you want to delete the account for:</p>
+        <p class="modal-label"><strong>{{ selectedOfficer?.name }}</strong></p>
+        <p class="modal-label">{{ selectedOfficer?.position }}</p>
+        <p class="modal-warning-text">This action cannot be undone.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn--cancel" (click)="closeDeleteConfirm()">Cancel</button>
+        <button class="modal-btn modal-btn--delete" (click)="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Officer Modal -->
+  <div class="modal-overlay" *ngIf="showAddOfficerModal" (click)="closeAddOfficerModal()">
+    <div class="modal-dialog modal-dialog--add-officer" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Add New Officer</h3>
+        <button class="modal-close" (click)="closeAddOfficerModal()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body modal-body--add-officer">
+        <div class="modal-form-group">
+          <label class="modal-label">Full Name</label>
+          <input type="text"
+                 class="modal-input"
+                 [class.modal-input--invalid]="newOfficerName && !isOfficerNameValid"
+                 [(ngModel)]="newOfficerName"
+                 placeholder="e.g. Juan Dela Cruz"
+                 autocomplete="name"
+                 (input)="onOfficerNameInput($event)"
+                 (keyup.enter)="saveNewOfficer()">
+          <p class="modal-hint modal-hint--error" *ngIf="newOfficerName && !isOfficerNameValid">Enter at least 2 letters (no numbers).</p>
+        </div>
+        <div class="modal-form-group">
+          <label class="modal-label">Student ID (optional)</label>
+          <input type="text"
+                 class="modal-input"
+                 [class.modal-input--invalid]="newOfficerStudentId && !isStudentIdValid"
+                 [(ngModel)]="newOfficerStudentId"
+                 inputmode="numeric"
+                 pattern="[0-9]*"
+                 maxlength="12"
+                 placeholder="Numbers only, e.g. 2021001234"
+                 (input)="onStudentIdInput($event)"
+                 (keyup.enter)="saveNewOfficer()">
+          <p class="modal-hint" *ngIf="!newOfficerStudentId">Digits only, 4–12 characters if provided.</p>
+          <p class="modal-hint modal-hint--error" *ngIf="newOfficerStudentId && !isStudentIdValid">Student ID must be 4–12 digits (numbers only).</p>
+        </div>
+        <div class="modal-form-group">
+          <label class="modal-label">Phone (optional)</label>
+          <input type="tel"
+                 class="modal-input"
+                 [class.modal-input--invalid]="newOfficerPhone && !isPhoneValid"
+                 [(ngModel)]="newOfficerPhone"
+                 inputmode="numeric"
+                 pattern="[0-9]*"
+                 maxlength="11"
+                 placeholder="09XXXXXXXXX (11 digits)"
+                 (input)="onPhoneInput($event)"
+                 (keyup.enter)="saveNewOfficer()">
+          <p class="modal-hint" *ngIf="!newOfficerPhone">Philippine mobile: exactly 11 digits if provided.</p>
+          <p class="modal-hint modal-hint--error" *ngIf="newOfficerPhone && !isPhoneValid">Phone must be exactly 11 digits (numbers only).</p>
+        </div>
+        <div class="modal-form-group">
+          <label class="modal-label">Username</label>
+          <input type="email"
+                 class="modal-input"
+                 [class.modal-input--invalid]="newOfficerEmail && !isEmailValid"
+                 [(ngModel)]="newOfficerEmail"
+                 placeholder="name@gmail.com"
+                 autocomplete="email"
+                 (input)="onEmailInput($event)"
+                 (keyup.enter)="saveNewOfficer()">
+          <p class="modal-hint" *ngIf="!newOfficerEmail || isEmailValid">Use Gmail, Yahoo, Outlook, Hotmail, iCloud, or Ymail.</p>
+          <p class="modal-hint modal-hint--error" *ngIf="newOfficerEmail && !isEmailValid">Enter a valid email ending in @gmail.com, @yahoo.com, etc.</p>
+        </div>
+        <div class="modal-form-group">
+          <label class="modal-label">Organization</label>
+          <select class="modal-input modal-select"
+                  [(ngModel)]="newOfficerOrganizationId"
+                  (ngModelChange)="onOrganizationChange()">
+            <option *ngFor="let org of orgService.organizations" [ngValue]="org.id">{{ org.name }}</option>
+          </select>
+        </div>
+        <div class="modal-form-group">
+          <label class="modal-label">Position</label>
+          <ng-container *ngTemplateOutlet="positionPicker; context: {
+            orgId: newOfficerOrganizationId,
+            context: 'add',
+            selected: newOfficerPosition,
+            disabled: !newOfficerOrganizationId,
+            error: newOfficerCustomPositionError
+          }"></ng-container>
+          <p class="modal-hint" *ngIf="!newOfficerPosition">Open the dropdown to select, edit, remove, or add positions.</p>
+          <p class="modal-hint modal-hint--error" *ngIf="newOfficerPosition && !isPositionValid">Select a valid position for this organization.</p>
+        </div>
+        <div class="modal-form-group">
+          <label class="modal-label">Year Level</label>
+          <select class="modal-input modal-select"
+                  [(ngModel)]="newOfficerYear"
+                  [class.modal-input--invalid]="newOfficerYear && !isYearValid">
+            <option value="" disabled>Select year</option>
+            <option *ngFor="let year of yearLevelOptions" [value]="year">Year {{ year }}</option>
+          </select>
+          <p class="modal-hint modal-hint--error" *ngIf="newOfficerYear && !isYearValid">Select a year level from 1 to 4.</p>
+        </div>
+        <div class="modal-form-group">
+          <label class="modal-label">Section</label>
+          <input type="text"
+                 class="modal-input"
+                 [class.modal-input--invalid]="newOfficerSection && !isSectionValid"
+                 [(ngModel)]="newOfficerSection"
+                 maxlength="1"
+                 placeholder="A, B, C, or D"
+                 autocapitalize="characters"
+                 (input)="onSectionInput($event)"
+                 (keyup.enter)="saveNewOfficer()">
+          <p class="modal-hint modal-hint--error" *ngIf="newOfficerSection && !isSectionValid">One letter only (A–Z).</p>
+        </div>
+        <p class="modal-hint">Set or reset login passwords in the <strong>Accounts</strong> module after adding an officer.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeAddOfficerModal()">Cancel</button>
+        <button type="button" class="modal-btn modal-btn--save"
+                (click)="requestSaveNewOfficerConfirm()"
+                [disabled]="!canSaveNewOfficer">Add Officer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add organization modal -->
+  <div class="modal-overlay" *ngIf="showAddOrgModal" (click)="closeAddOrgModal()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="business-outline" class="modal-icon"></ion-icon>
+        <h3>Add organization</h3>
+        <button class="modal-close" (click)="closeAddOrgModal()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">Create a new student organization. Officers can be assigned to it when you add them.</p>
+        <div class="modal-form-group">
+          <label class="modal-label">Organization name</label>
+          <input type="text"
+                 class="modal-input"
+                 [(ngModel)]="newOrgName"
+                 placeholder="e.g. ELITE, Obra, ASP"
+                 (keyup.enter)="requestSaveNewOrgConfirm()">
+        </div>
+        <div class="modal-form-group">
+          <label class="modal-label">Logo (optional)</label>
+          <div class="org-logo-upload">
+            <input type="file" id="new-org-logo-officers" accept="image/*" (change)="onNewOrgLogoSelected($event)" class="org-logo-upload__input" />
+            <label for="new-org-logo-officers" class="org-logo-upload__btn">
+              <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+              <span>{{ newOrgLogoUrl ? 'Change logo' : 'Choose image' }}</span>
+            </label>
+            <img *ngIf="newOrgLogoUrl" [src]="newOrgLogoUrl" alt="" class="org-logo-upload__preview" />
+            <button *ngIf="newOrgLogoUrl" type="button" class="org-logo-upload__remove" (click)="newOrgLogoUrl = ''">Remove</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeAddOrgModal()">Cancel</button>
+        <button type="button" class="modal-btn modal-btn--save"
+                (click)="requestSaveNewOrgConfirm()"
+                [disabled]="!newOrgName.trim()">Add organization</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remove organization confirmation -->
+  <div class="modal-overlay" *ngIf="orgToRemove" (click)="closeRemoveOrgConfirm()">
+    <div class="modal-dialog modal-dialog--danger" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="trash-outline" class="modal-icon"></ion-icon>
+        <h3>Remove organization</h3>
+        <button class="modal-close" (click)="closeRemoveOrgConfirm()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-warning">Are you sure you want to remove <strong>{{ orgToRemove.name }}</strong>?</p>
+        <p class="modal-confirm-text" *ngIf="getOfficersByOrgId(orgToRemove.id).length > 0">
+          {{ getOfficersByOrgId(orgToRemove.id).length }} officer(s) in this organization will also be permanently removed.
+        </p>
+        <p class="modal-warning-text">This action cannot be undone.</p>
+        <div class="modal-form-group">
+          <label class="modal-label">Admin password</label>
+          <input type="password"
+                 class="modal-input"
+                 [(ngModel)]="removeOrgPassword"
+                 placeholder="Enter admin password"
+                 (keyup.enter)="confirmRemoveOrg()">
+          <p class="modal-hint modal-hint--error" *ngIf="removeOrgError">{{ removeOrgError }}</p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeRemoveOrgConfirm()">Cancel</button>
+        <button type="button" class="modal-btn modal-btn--delete" (click)="confirmRemoveOrg()">Remove organization</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Previous officers history -->
+  <div class="modal-overlay" *ngIf="showPreviousOfficersModal" (click)="closePreviousOfficers()">
+    <div class="modal-dialog modal-dialog--history" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="time-outline" class="modal-icon"></ion-icon>
+        <h3>Previous Officers</h3>
+        <button class="modal-close" (click)="closePreviousOfficers()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body modal-body--history">
+        <p class="modal-hint">All organizations and past officers, grouped by academic year.</p>
+
+        <div class="previous-officers-loading" *ngIf="previousOfficersLoading">
+          <span class="previous-officers-loading__spinner" aria-hidden="true"></span>
+          <p>Loading officer history…</p>
+        </div>
+
+        <div class="previous-officers-empty" *ngIf="!previousOfficersLoading && previousOfficerYearGroups.length === 0">
+          <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+          <p>No previous officers recorded yet.</p>
+          <p class="previous-officers-empty__sub">Officers are archived here when they are removed from the roster.</p>
+        </div>
+
+        <div class="previous-officers-years" *ngIf="!previousOfficersLoading && previousOfficerYearGroups.length > 0">
+          <section
+            class="previous-officers-year"
+            *ngFor="let yearGroup of previousOfficerYearGroups; trackBy: trackHistoryYear"
+            [class.previous-officers-year--open]="isHistoryYearExpanded(yearGroup.academicYear)">
+            <button
+              type="button"
+              class="previous-officers-year__trigger"
+              [attr.aria-expanded]="isHistoryYearExpanded(yearGroup.academicYear)"
+              (click)="toggleHistoryYear(yearGroup.academicYear)">
+              <span
+                class="previous-officers-year__chevron"
+                [class.previous-officers-year__chevron--open]="isHistoryYearExpanded(yearGroup.academicYear)">
+                <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+              </span>
+              <h4>Academic Year {{ yearGroup.academicYear }}</h4>
+              <span class="previous-officers-year__badge">
+                {{ yearGroup.organizations.length }} org{{ yearGroup.organizations.length === 1 ? '' : 's' }}
+                · {{ yearGroup.officerCount }} officer{{ yearGroup.officerCount === 1 ? '' : 's' }}
+              </span>
+            </button>
+
+            <div class="previous-officers-year__body" *ngIf="isHistoryYearExpanded(yearGroup.academicYear)">
+              <div class="previous-officers-org" *ngFor="let orgGroup of yearGroup.organizations; trackBy: trackHistoryOrg">
+                <header class="previous-officers-org__header">
+                  <span class="previous-officers-org__logo">
+                    <img
+                      *ngIf="getOrgLogoUrl(orgGroup.orgId) as logoUrl; else orgInitial"
+                      [src]="logoUrl"
+                      [alt]="orgGroup.orgName + ' logo'" />
+                    <ng-template #orgInitial>
+                      <span class="previous-officers-org__initial">
+                        {{ orgGroup.orgName.charAt(0) }}
+                      </span>
+                    </ng-template>
+                  </span>
+                  <span>{{ orgGroup.orgName }}</span>
+                  <span class="previous-officers-org__count">{{ orgGroup.officers.length }} officer{{ orgGroup.officers.length === 1 ? '' : 's' }}</span>
+                </header>
+                <div class="previous-officers-table-wrap">
+                  <table class="previous-officers-table">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Position</th>
+                        <th class="previous-officers-table__hide-sm">Organization</th>
+                        <th class="previous-officers-table__hide-sm">Academic Year</th>
+                        <th>Start</th>
+                        <th>End</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let record of orgGroup.officers; trackBy: trackHistoryOfficer">
+                        <td class="cell-name">{{ record.name }}</td>
+                        <td>{{ record.position }}</td>
+                        <td class="previous-officers-table__hide-sm">{{ record.organizationName }}</td>
+                        <td class="previous-officers-table__hide-sm">{{ record.academicYear }}</td>
+                        <td>{{ record.startDateLabel }}</td>
+                        <td>{{ record.endDateLabel }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closePreviousOfficers()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add attendance modal -->
+  <div class="modal-overlay" *ngIf="showAddAttendanceModal && officerToAddAttendance" (click)="closeAddAttendance()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="add-outline" class="modal-icon"></ion-icon>
+        <h3>Add attendance</h3>
+        <button class="modal-close" (click)="closeAddAttendance()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-label">Officer: <strong>{{ officerToAddAttendance?.name }}</strong></p>
+        <ng-container *ngIf="!showAddConfirm">
+          <p class="modal-label">What would you like to add?</p>
+          <div class="attendance-type-options">
+            <button type="button" class="attendance-type-btn" [class.attendance-type-btn--active]="addAttendanceType === 'event'" (click)="selectAddType('event')">
+              <ion-icon name="checkmark-done-outline"></ion-icon>
+              <span>Add 1 event</span>
+            </button>
+            <button type="button" class="attendance-type-btn" [class.attendance-type-btn--active]="addAttendanceType === 'day'" (click)="selectAddType('day')">
+              <ion-icon name="calendar-outline"></ion-icon>
+              <span>Add 1 day</span>
+            </button>
+          </div>
+        </ng-container>
+        <ng-container *ngIf="showAddConfirm">
+          <p class="modal-label modal-label--warning">Confirm addition</p>
+          <p class="modal-confirm-text">Are you sure you want to add <strong>{{ addAttendanceType === 'event' ? '1 event' : '1 day' }}</strong> for {{ officerToAddAttendance?.name }}?</p>
+        </ng-container>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn--cancel" (click)="closeAddAttendance()">Cancel</button>
+        <button *ngIf="showAddConfirm" class="modal-btn modal-btn--save" (click)="confirmAddAttendance()">Confirm add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reduce attendance modal -->
+  <div class="modal-overlay" *ngIf="showReduceAttendanceModal && officerToReduceAttendance" (click)="closeReduceAttendance()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="remove-outline" class="modal-icon"></ion-icon>
+        <h3>Reduce attendance</h3>
+        <button class="modal-close" (click)="closeReduceAttendance()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-label">Officer: <strong>{{ officerToReduceAttendance?.name }}</strong></p>
+        <ng-container *ngIf="!showReduceConfirm">
+          <p class="modal-label">What would you like to reduce?</p>
+          <div class="attendance-type-options">
+            <button type="button" class="attendance-type-btn" [class.attendance-type-btn--active]="reduceAttendanceType === 'event'" (click)="selectReduceType('event')" [disabled]="officerToReduceAttendance && officerToReduceAttendance.attendanceCount === 0">
+              <ion-icon name="checkmark-done-outline"></ion-icon>
+              <span>Reduce 1 event</span>
+              <span class="attendance-type-hint" *ngIf="officerToReduceAttendance">(Current: {{ officerToReduceAttendance.attendanceCount }})</span>
+            </button>
+            <button type="button" class="attendance-type-btn" [class.attendance-type-btn--active]="reduceAttendanceType === 'day'" (click)="selectReduceType('day')" [disabled]="officerToReduceAttendance && officerToReduceAttendance.dailyAttendanceCount === 0">
+              <ion-icon name="calendar-outline"></ion-icon>
+              <span>Reduce 1 day</span>
+              <span class="attendance-type-hint" *ngIf="officerToReduceAttendance">(Current: {{ officerToReduceAttendance.dailyAttendanceCount }})</span>
+            </button>
+          </div>
+        </ng-container>
+        <ng-container *ngIf="showReduceConfirm">
+          <p class="modal-label modal-label--warning">Confirm reduction</p>
+          <p class="modal-confirm-text">Are you sure you want to reduce <strong>{{ reduceAttendanceType === 'event' ? '1 event' : '1 day' }}</strong> for {{ officerToReduceAttendance.name }}?</p>
+        </ng-container>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn--cancel" (click)="closeReduceAttendance()">Cancel</button>
+        <button *ngIf="showReduceConfirm" class="modal-btn modal-btn--delete" (click)="confirmReduceAttendance()">Confirm reduce</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action confirmation modal -->
+  <div class="modal-overlay" *ngIf="actionConfirm" (click)="closeActionConfirm()">
+    <div class="modal-dialog" [class.modal-dialog--danger]="actionConfirm.danger" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ actionConfirm.title }}</h3>
+        <button class="modal-close" (click)="closeActionConfirm()">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-confirm-text">{{ actionConfirm.message }}</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeActionConfirm()">Cancel</button>
+        <button type="button"
+                class="modal-btn"
+                [class.modal-btn--delete]="actionConfirm.danger"
+                [class.modal-btn--save]="!actionConfirm.danger"
+                (click)="runActionConfirm()">{{ actionConfirm.confirmLabel }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Confirmation Modal (centered) -->
+  <div class="logout-confirm-overlay" *ngIf="showLogoutConfirm" (click)="closeLogoutConfirm()">
+    <div class="logout-confirm-dialog" (click)="$event.stopPropagation()">
+      <div class="logout-confirm-header">
+        <ion-icon name="log-out-outline" class="logout-icon"></ion-icon>
+        <h3>Confirm Logout</h3>
+      </div>
+      <div class="logout-confirm-body">
+        <p>Are you sure you want to logout?</p>
+      </div>
+      <div class="logout-confirm-actions">
+        <button class="logout-btn logout-btn--cancel" (click)="closeLogoutConfirm()">Cancel</button>
+        <button class="logout-btn logout-btn--confirm" (click)="confirmLogout()">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #positionPicker let-orgId="orgId" let-context="context" let-selected="selected" let-disabled="disabled" let-error="error">
+    <div class="position-picker"
+         [class.position-picker--open]="isPositionPickerOpen(context)"
+         [class.position-picker--invalid]="context === 'add' && selected && !isPositionValid"
+         (click)="$event.stopPropagation()">
+      <button type="button"
+              class="position-picker__trigger"
+              [disabled]="disabled"
+              (click)="togglePositionPicker(context, $event)">
+        <span class="position-picker__value" [class.position-picker__placeholder]="!selected">
+          {{ selected || 'Select position' }}
+        </span>
+        <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+      </button>
+      <div class="position-picker__menu" *ngIf="isPositionPickerOpen(context)">
+        <ul class="position-picker__list" *ngIf="orgId">
+          <li *ngFor="let position of getPositionsForOrg(orgId)" class="position-picker__item">
+            <ng-container *ngIf="isEditingOrgPosition(orgId, position); else positionPickerRow">
+              <input type="text"
+                     class="position-picker__edit-input"
+                     [(ngModel)]="positionEditDraft"
+                     [name]="'editPos_' + context + '_' + orgId + '_' + position"
+                     (click)="$event.stopPropagation()"
+                     (keydown.enter)="saveEditOrgPosition($event)"
+                     (keydown.escape)="cancelEditOrgPosition(); $event.stopPropagation()" />
+              <button type="button"
+                      class="position-picker__action position-picker__action--save"
+                      (click)="saveEditOrgPosition($event)"
+                      title="Save">
+                <ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>
+              </button>
+              <button type="button"
+                      class="position-picker__action"
+                      (click)="cancelEditOrgPosition(); $event.stopPropagation()"
+                      title="Cancel">
+                <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+              </button>
+            </ng-container>
+            <ng-template #positionPickerRow>
+              <button type="button"
+                      class="position-picker__select"
+                      [class.position-picker__select--active]="selected === position"
+                      (click)="selectPosition(context, position)">
+                {{ position }}
+              </button>
+              <button type="button"
+                      class="position-picker__action"
+                      (click)="startEditOrgPosition(orgId, position, $event)"
+                      title="Edit position">
+                <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+              </button>
+              <button type="button"
+                      class="position-picker__action position-picker__action--danger"
+                      (click)="removePositionForOrg(orgId, position, context, $event)"
+                      [title]="isPositionAssignedToOfficer(orgId, position) ? 'Remove position (officers will be reassigned)' : 'Remove position'">
+                <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+              </button>
+            </ng-template>
+          </li>
+        </ul>
+        <div class="position-picker__footer" *ngIf="orgId">
+          <input type="text"
+                 class="position-picker__add-input"
+                 [(ngModel)]="newOfficerCustomPositionName"
+                 [name]="'newPos_' + context + '_' + orgId"
+                 placeholder="Add new position"
+                 (click)="$event.stopPropagation()"
+                 (keydown.enter)="addCustomPositionForNewOfficer(); $event.stopPropagation()" />
+          <button type="button"
+                  class="position-picker__add-btn"
+                  (click)="addCustomPositionForNewOfficer(); $event.stopPropagation()"
+                  [disabled]="!newOfficerCustomPositionName.trim()"
+                  title="Add position">
+            <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <p class="position-picker__error" *ngIf="error">{{ error }}</p>
+      </div>
+    </div>
+  </ng-template>
+</ion-content>

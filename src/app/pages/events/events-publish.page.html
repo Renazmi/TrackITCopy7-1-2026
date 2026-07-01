@@ -1,0 +1,191 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-events-publish">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="events-publish"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon [name]="editingEventId ? 'create-outline' : 'add-outline'" class="header-icon"></ion-icon>
+              {{ pageTitle }}
+            </h1>
+            <p>{{ pageDescription }}</p>
+          </div>
+        </header>
+
+        <section class="page-content">
+          <div class="events-layout">
+            <div class="publish-section">
+              <h2 class="section-title">
+                <ion-icon [name]="editingEventId ? 'create-outline' : 'add-outline'"></ion-icon>
+                Event details
+              </h2>
+              <form class="publish-form" (ngSubmit)="onPublishFormSubmit($event)">
+                <div class="form-row">
+                  <label for="event-title">Event title</label>
+                  <input id="event-title" type="text" [(ngModel)]="newEventTitle" name="title" placeholder="e.g. Weekly General Assembly" />
+                </div>
+                <div class="form-row form-row--half">
+                  <label for="event-date">When (date)</label>
+                  <input id="event-date" type="date" [(ngModel)]="newEventDate" name="date" />
+                </div>
+                <div class="form-row form-row--half">
+                  <label for="event-time">When (time)</label>
+                  <input id="event-time" type="time" [(ngModel)]="newEventTime" name="time" />
+                </div>
+                <div class="form-row">
+                  <label for="event-where">Where</label>
+                  <input id="event-where" type="text" [(ngModel)]="newEventWhere" name="where" placeholder="e.g. Main Hall, Building A" />
+                </div>
+                <div class="form-row form-row--geofence">
+                  <app-event-geofence-map
+                    [enabled]="geofenceEnabled"
+                    [geofenceType]="geofenceType"
+                    [latitude]="geofenceLatitude"
+                    [longitude]="geofenceLongitude"
+                    [radiusMeters]="geofenceRadiusMeters"
+                    [placeName]="geofencePlaceName"
+                    [polygon]="geofencePolygon"
+                    [preset]="geofencePreset"
+                    (valueChange)="onGeofenceChange($event)"
+                    (openMapPickerRequest)="openMapPicker()">
+                  </app-event-geofence-map>
+                </div>
+                <div class="form-row image-row">
+                  <label>Event image (optional)</label>
+                  <div class="image-upload">
+                    <input type="file" id="event-image" accept="image/*" (change)="onImageSelected($event)" class="image-input" />
+                    <label for="event-image" class="image-label">
+                      <ion-icon name="image-outline"></ion-icon>
+                      <span>{{ newEventImageUrl ? 'Change image' : 'Add image' }}</span>
+                    </label>
+                    @if (newEventImageUrl) {
+                      <div class="image-preview-wrap">
+                        <img [src]="newEventImageUrl" alt="Event" class="image-preview" />
+                        <button type="button" class="btn-remove-image" (click)="removeImage()">Remove image</button>
+                      </div>
+                    }
+                  </div>
+                </div>
+                <div class="form-row assign-officers">
+                  <label>Assign officers</label>
+                  <div class="assign-options">
+                    <label class="radio-option">
+                      <input type="radio" name="assignMode" [checked]="assignAll" (change)="assignAll = true" />
+                      <span>Select all</span>
+                    </label>
+                    <label class="radio-option">
+                      <input type="radio" name="assignMode" [checked]="!assignAll" (change)="assignAll = false" />
+                      <span>Choose officers only</span>
+                    </label>
+                  </div>
+                  @if (!assignAll) {
+                    <div class="officers-checklist">
+                      @for (o of officers; track o.id) {
+                        <label class="check-item">
+                          <input
+                            type="checkbox"
+                            [ngModel]="isOfficerSelected(o.id)"
+                            (ngModelChange)="setOfficerSelected(o.id, $event)"
+                            [name]="'officer-' + o.id"
+                          />
+                          <span>{{ o.name }}</span>
+                        </label>
+                      }
+                    </div>
+                  }
+                </div>
+                <div class="form-row qr-time-section">
+                  <label class="qr-time-label">
+                    <ion-icon name="qr-code-outline"></ion-icon>
+                    QR code &amp; time-in window
+                  </label>
+                  <p class="qr-time-desc">Control when the QR code expires and when time-in counts as on time or late.</p>
+                  <label class="checkbox-option">
+                    <input type="checkbox" [(ngModel)]="expireQrWhenEventDone" name="expireQrWhenEventDone" />
+                    <span>Expire QR when event is marked as done</span>
+                  </label>
+                  <p class="qr-time-hint">When checked, the QR code stops working once the event is moved to Previous.</p>
+                  <div class="time-window-row">
+                    <div class="form-row form-row--half">
+                      <label for="time-in-start">Time-in window start</label>
+                      <input id="time-in-start" type="time" [(ngModel)]="timeInWindowStart" name="timeInWindowStart" />
+                      <span class="field-hint">Scans from this time onward can count as on time</span>
+                    </div>
+                    <div class="form-row form-row--half">
+                      <label for="time-in-end">Time-in window end</label>
+                      <input id="time-in-end" type="time" [(ngModel)]="timeInWindowEnd" name="timeInWindowEnd" />
+                      <span class="field-hint">After this time, any scan is marked late</span>
+                    </div>
+                  </div>
+                </div>
+                <p class="form-qr-hint" *ngIf="!editingEventId">
+                  <ion-icon name="qr-code-outline"></ion-icon>
+                  After publishing, a QR code will be generated for officer attendance.
+                </p>
+                @if (formError) {
+                  <p class="form-error" role="alert">{{ formError }}</p>
+                }
+                <div class="form-actions">
+                  @if (editingEventId) {
+                    <button type="button" class="btn-cancel-edit" (click)="cancelEdit()">Cancel</button>
+                    <button type="submit" class="btn-publish">Save changes</button>
+                  } @else {
+                    <button type="submit" class="btn-publish">Publish event</button>
+                  }
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-overlay qr-modal-overlay" *ngIf="qrModalEvent !== null" (click)="closeQrModal()">
+    <div class="modal-dialog qr-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="qr-code-outline" class="modal-icon"></ion-icon>
+        <h3>Event published</h3>
+      </div>
+      <div class="modal-body qr-modal-body">
+        <p class="qr-modal-event-title" *ngIf="qrModalEvent">{{ qrModalEvent.title }}</p>
+        <p class="qr-modal-hint">Share this QR code so officers can time in and time out.</p>
+        <div class="qr-code-wrap">
+          <img *ngIf="qrCodeDataUrl" [src]="qrCodeDataUrl" alt="Event QR code" class="qr-code-image" />
+          <div *ngIf="!qrCodeDataUrl" class="qr-code-loading">Generating…</div>
+        </div>
+        <div class="qr-modal-share-actions">
+          <button type="button" class="modal-btn modal-btn--cancel" (click)="downloadQr()" [disabled]="!qrCodeDataUrl">
+            <ion-icon name="download-outline"></ion-icon>
+            Download
+          </button>
+          <button type="button" class="modal-btn modal-btn--confirm" (click)="shareQr()" [disabled]="!qrCodeDataUrl">
+            <ion-icon name="share-outline"></ion-icon>
+            Share
+          </button>
+        </div>
+      </div>
+      <div class="modal-actions qr-modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="editPublishedEvent()">Edit event details</button>
+        <button type="button" class="modal-btn modal-btn--confirm" (click)="closeQrModal()">Go to event list</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="actionConfirm" (click)="closeActionConfirm()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ actionConfirm.title }}</h3>
+      </div>
+      <div class="modal-body">
+        <p>{{ actionConfirm.message }}</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeActionConfirm()">Cancel</button>
+        <button type="button" class="modal-btn modal-btn--confirm" (click)="runActionConfirm()">{{ actionConfirm.confirmLabel }}</button>
+      </div>
+    </div>
+  </div>
+</ion-content>

@@ -1,0 +1,1372 @@
+<ion-content
+  [fullscreen]="true"
+  [scrollY]="isStudentPortal"
+  [class.admin-login-page]="!isStudentPortal"
+  [class.admin-voting-page]="!isStudentPortal"
+  [class.voting-student-portal-page]="isStudentPortal"
+  [class.voting-module-disabled-active]="!votingModuleEnabled">
+  @if (!votingModuleEnabled) {
+    <div class="voting-module-disabled">
+      @if (!isStudentPortal) {
+        <div class="admin-login-wrapper">
+          <div class="admin-shell">
+            <app-admin-top-nav activePage="voting"></app-admin-top-nav>
+            <main class="admin-shell__body page-main">
+              <app-module-under-development
+                title="Voting"
+                [message]="votingDisabledMessage"
+                backRoute="/dashboard"
+                backLabel="Back to dashboard" />
+            </main>
+          </div>
+        </div>
+      } @else {
+        <div class="voting-student-shell voting-student-shell--disabled">
+          <header class="voting-student-shell__header">
+            <img src="assets/images/trackit-logo.png" alt="TrackIT" class="voting-student-shell__logo" />
+            <div>
+              <p class="voting-student-shell__title">Election voting</p>
+            </div>
+          </header>
+          <app-module-under-development
+            title="Voting"
+            [message]="votingDisabledMessage"
+            backRoute="/home"
+            backLabel="Back to home" />
+        </div>
+      }
+    </div>
+  }
+  @if (votingModuleEnabled) {
+  @if (isStudentPortal) {
+    <div class="voting-student-shell voting-student-shell--modern">
+      <header class="voting-student-shell__header">
+        <img src="assets/images/trackit-logo.png" alt="TrackIT" class="voting-student-shell__logo" />
+        <div class="voting-student-shell__identity">
+          <p class="voting-student-shell__title">Election voting</p>
+          @if (studentName) {
+            <p class="voting-student-shell__user">{{ studentName }} · {{ studentId }}</p>
+          }
+        </div>
+        @if (studentAuth.getCurrentStudentId()) {
+          <button type="button" class="btn-secondary btn-sm voting-student-shell__auth" (click)="studentLogout()">Sign out</button>
+        } @else {
+          <button type="button" class="btn-primary btn-sm voting-student-shell__auth" (click)="goToStudentLogin()">
+            <ion-icon name="log-in-outline" aria-hidden="true"></ion-icon>
+            Sign in
+          </button>
+        }
+      </header>
+
+      @if (studentPortalEvent) {
+        <section class="voting-student-event-hero" aria-label="Election details">
+          <span class="voting-student-event-hero__org">{{ getOrgName(studentPortalEvent.organizationId) }}</span>
+          <h1>{{ studentPortalEvent.title }}</h1>
+          @if (studentPortalEvent.description) {
+            <p class="voting-student-event-hero__desc">{{ studentPortalEvent.description }}</p>
+          }
+          <span [class]="'voting-student-availability voting-student-availability--' + studentPortalAvailability.label.toLowerCase()">
+            {{ studentPortalAvailability.label }}
+          </span>
+        </section>
+      }
+
+      @if (studentShowWizard) {
+        <nav class="voting-student-wizard" aria-label="Voting progress">
+          <div
+            class="voting-student-wizard__track"
+            role="progressbar"
+            [attr.aria-valuenow]="studentProgressPercent"
+            aria-valuemin="0"
+            aria-valuemax="100">
+            <div class="voting-student-wizard__fill" [style.width.%]="studentProgressPercent"></div>
+          </div>
+          <ol class="voting-student-wizard__steps">
+            @for (wizardStep of studentWizardSteps; track wizardStep.step) {
+              <li
+                [class.voting-student-wizard__step--active]="studentWizardStepState(wizardStep.step) === 'active'"
+                [class.voting-student-wizard__step--done]="studentWizardStepState(wizardStep.step) === 'done'"
+                [attr.aria-current]="studentWizardStepState(wizardStep.step) === 'active' ? 'step' : null">
+                <span class="voting-student-wizard__bubble">{{ wizardStep.number }}</span>
+                <span>{{ wizardStep.label }}</span>
+              </li>
+            }
+          </ol>
+        </nav>
+      }
+
+      <main class="voting-student-shell__main" id="student-vote-main">
+        @if (studentPortalError && studentStep === 'unavailable') {
+          <p class="voting-alert voting-alert--error" role="alert">{{ studentPortalError }}</p>
+        }
+
+        @if (studentStep === 'unavailable') {
+          <section class="ballot-card ballot-card--state" aria-live="polite">
+            <div class="ballot-card__icon ballot-card__icon--warn" aria-hidden="true">
+              <ion-icon name="alert-circle-outline"></ion-icon>
+            </div>
+            <h2>Voting unavailable</h2>
+            <p>{{ studentPortalAvailability.message || studentPortalError || 'This election is not open for voting.' }}</p>
+          </section>
+        }
+
+        @if (studentStep === 'welcome' && studentPortalEvent) {
+          <section class="ballot-card ballot-card--welcome" aria-labelledby="portal-welcome-title">
+            <h2 id="portal-welcome-title">Ready to vote?</h2>
+            <p class="ballot-welcome">You are voting in <strong>{{ studentPortalEvent.title }}</strong>.</p>
+            <div class="ballot-card__status-row">
+              <span class="ballot-card__status-label">Status</span>
+              <span [class]="'voting-student-availability voting-student-availability--' + studentPortalAvailability.label.toLowerCase()">
+                {{ studentPortalAvailability.label }}
+              </span>
+            </div>
+            @if (!studentAuth.getCurrentStudentId()) {
+              <p class="voting-alert voting-alert--info">Sign in with your Student ID before you can vote.</p>
+              <button type="button" class="btn-primary btn-primary--large" (click)="goToStudentLogin()">Sign in to continue</button>
+            } @else if (studentPortalAvailability.canVote) {
+              <button type="button" class="btn-primary btn-primary--large" (click)="beginStudentVoting()">
+                Continue to verification
+                <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+              </button>
+            } @else {
+              <p class="voting-alert voting-alert--info">{{ studentPortalAvailability.message }}</p>
+            }
+          </section>
+        }
+
+        @if (studentStep === 'selfie' && studentPortalEvent) {
+          <section class="ballot-card" aria-labelledby="portal-selfie-title">
+            <h2 id="portal-selfie-title">Selfie verification</h2>
+            <p>Take a clear photo of your face before accessing the ballot.</p>
+            <input #studentSelfieInput type="file" accept="image/*" capture="user" hidden (change)="onStudentSelfieSelected($event)" />
+            <div class="ballot-selfie ballot-selfie--modern">
+              @if (studentSelfiePreview) {
+                <img [src]="studentSelfiePreview" alt="Your verification selfie preview" class="ballot-selfie__preview" />
+              } @else {
+                <div class="ballot-selfie__placeholder">
+                  <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                  <p>No photo captured yet</p>
+                </div>
+              }
+              <button type="button" class="btn-secondary btn-secondary--block" (click)="openStudentSelfieCapture()">
+                <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                {{ studentSelfiePreview ? 'Retake selfie' : 'Take selfie' }}
+              </button>
+            </div>
+            @if (studentSubmitError) {
+              <p class="voting-alert voting-alert--error" role="alert">{{ studentSubmitError }}</p>
+            }
+            <button type="button" class="btn-primary btn-primary--large" [disabled]="!studentSelfiePreview" (click)="proceedStudentToBallot()">
+              Continue to ballot
+            </button>
+          </section>
+        }
+
+        @if (studentStep === 'vote' && studentPortalEvent) {
+          <section class="ballot-card ballot-card--ballot" aria-labelledby="portal-ballot-title">
+            <div class="ballot-card__ballot-head">
+              <div>
+                <h2 id="portal-ballot-title">Official ballot</h2>
+                <p class="ballot-welcome">Select <strong>one candidate</strong> for each position.</p>
+              </div>
+              <div class="ballot-card__progress" aria-live="polite">
+                <strong>{{ studentBallotProgress.filled }}/{{ studentBallotProgress.total }}</strong>
+                <span>positions</span>
+              </div>
+            </div>
+            @for (position of studentPortalEvent.positions; track position.id; let idx = $index) {
+              <div class="ballot-position ballot-position--modern" [class.ballot-position--done]="!!studentSelections[position.id]">
+                <div class="ballot-position__head">
+                  <span class="ballot-position__index">{{ idx + 1 }}</span>
+                  <h3>{{ position.title }}</h3>
+                  @if (studentSelections[position.id]) {
+                    <ion-icon name="checkmark-circle-outline" class="ballot-position__check" aria-hidden="true"></ion-icon>
+                  }
+                </div>
+                <div class="ballot-candidates" role="radiogroup" [attr.aria-label]="position.title">
+                  @for (candidate of position.candidates; track candidate.id) {
+                    <label class="ballot-candidate ballot-candidate--modern" [class.ballot-candidate--selected]="studentSelections[position.id] === candidate.id">
+                      <input type="radio" class="ballot-candidate__input" [name]="'student-pos-' + position.id" [value]="candidate.id" [(ngModel)]="studentSelections[position.id]" />
+                      <span class="ballot-candidate__avatar" aria-hidden="true">{{ candidate.name.charAt(0) }}</span>
+                      <span class="ballot-candidate__body">
+                        <strong>{{ candidate.name }}</strong>
+                        @if (candidate.partyName) {
+                          <small class="ballot-candidate-party">{{ candidate.partyName }}</small>
+                        }
+                        @if (candidate.bio) {
+                          <p>{{ candidate.bio }}</p>
+                        }
+                      </span>
+                      <ion-icon name="checkmark-circle-outline" class="ballot-candidate__tick" aria-hidden="true"></ion-icon>
+                    </label>
+                  }
+                </div>
+              </div>
+            }
+            @if (studentSubmitError) {
+              <p class="voting-alert voting-alert--error" role="alert">{{ studentSubmitError }}</p>
+            }
+            <div class="ballot-card__actions">
+              <button type="button" class="btn-secondary" (click)="studentBackToSelfie()">Back</button>
+              <button type="button" class="btn-primary" [disabled]="!studentAllPositionsSelected" (click)="proceedStudentToReview()">
+                Review my vote
+              </button>
+            </div>
+          </section>
+        }
+
+        @if (studentStep === 'review' && studentPortalEvent) {
+          <section class="ballot-card" aria-labelledby="portal-review-title">
+            <h2 id="portal-review-title">Review &amp; confirm</h2>
+            <p>Check your choices. You cannot change your vote after submitting.</p>
+            <ul class="voting-review-list voting-review-list--modern">
+              @for (position of studentPortalEvent.positions; track position.id) {
+                <li>
+                  <span>{{ position.title }}</span>
+                  <strong>{{ studentCandidateName(position.id, studentSelections[position.id]) }}</strong>
+                </li>
+              }
+            </ul>
+            @if (studentSubmitError) {
+              <p class="voting-alert voting-alert--error" role="alert">{{ studentSubmitError }}</p>
+            }
+            <div class="ballot-card__actions">
+              <button type="button" class="btn-secondary" (click)="studentBackToBallot()">Back</button>
+              <button type="button" class="btn-primary btn-primary--large" (click)="submitStudentVote()">Submit vote</button>
+            </div>
+          </section>
+        }
+
+        @if (studentStep === 'success' && studentPortalEvent) {
+          <section class="ballot-card ballot-card--state ballot-card--success" aria-live="polite">
+            <div class="ballot-card__icon" aria-hidden="true">
+              <ion-icon name="checkmark-circle-outline"></ion-icon>
+            </div>
+            <h2>Vote submitted</h2>
+            <p>Thank you, {{ studentName }}. Your vote for <strong>{{ studentPortalEvent.title }}</strong> has been recorded.</p>
+          </section>
+        }
+
+        @if (studentStep === 'already-voted' && studentPortalEvent) {
+          <section class="ballot-card ballot-card--state" aria-live="polite">
+            <div class="ballot-card__icon" aria-hidden="true">
+              <ion-icon name="checkmark-circle-outline"></ion-icon>
+            </div>
+            <h2>Already voted</h2>
+            <p>You have already voted in this election. Each student may vote only once.</p>
+            @if (studentExistingBallot) {
+              <p class="ballot-welcome ballot-welcome--meta">Recorded on {{ formatDateTime(studentExistingBallot.votedAt) }}</p>
+            }
+          </section>
+        }
+      </main>
+    </div>
+  } @else {
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="voting"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main voting-admin-page">
+        <header class="voting-page-header voting-page-header--modern">
+          <div class="voting-page-header__intro">
+            <div class="voting-page-header__badge" aria-hidden="true">
+              <ion-icon name="checkbox-outline"></ion-icon>
+            </div>
+            <div>
+              <h1>Voting &amp; elections</h1>
+              <p>Create slates from Excel, publish QR codes for students, track ballots, and finalize winners.</p>
+            </div>
+          </div>
+          <div class="voting-page-header__controls">
+            <div class="voting-mode-tabs" role="tablist" aria-label="Voting sections">
+              <button type="button" role="tab" class="voting-mode-tab" [class.voting-mode-tab--active]="pageMode === 'manage'" (click)="setPageMode('manage')">
+                Elections
+              </button>
+              <button type="button" role="tab" class="voting-mode-tab" [class.voting-mode-tab--active]="pageMode === 'history'" (click)="setPageMode('history')">
+                History
+              </button>
+            </div>
+            @if (pageMode === 'manage') {
+              <div class="voting-page-header__actions">
+                <input
+                  #quickSlateInput
+                  type="file"
+                  accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  hidden
+                  (change)="onQuickSlateSelected($event)" />
+                <button type="button" class="btn-secondary" (click)="openAddOrgModal()" title="Add organization">
+                  <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+                  <span>Organization</span>
+                </button>
+                <button type="button" class="btn-secondary" (click)="openCreateModal()" [disabled]="!canCreateElection">
+                  <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+                  <span>New election</span>
+                </button>
+                <button type="button" class="btn-primary" (click)="openQuickSlatePicker()" [disabled]="quickSlateUploading">
+                  <ion-icon name="cloud-upload-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ quickSlateUploading ? 'Importing…' : 'Import Excel' }}</span>
+                </button>
+              </div>
+            }
+          </div>
+        </header>
+
+        @if (pageMode === 'manage' && (quickSlateError || quickSlateSummary || manageError || manageSuccess)) {
+          <div class="voting-page-alerts">
+            @if (manageError) {
+              <p class="voting-alert voting-alert--error" role="alert">{{ manageError }}</p>
+            }
+            @if (manageSuccess) {
+              <p class="voting-alert voting-alert--success" role="status">{{ manageSuccess }}</p>
+            }
+            @if (quickSlateError) {
+              <p class="voting-alert voting-alert--error" role="alert">{{ quickSlateError }}</p>
+            }
+            @if (quickSlateSummary) {
+              <p class="voting-alert voting-alert--success" role="status">{{ quickSlateSummary }}</p>
+            }
+          </div>
+        }
+
+        @if (pageMode === 'manage') {
+          <section class="page-content page-content--manage">
+            <div class="voting-workspace">
+              <aside class="voting-list-panel" aria-label="Election list">
+                <div class="voting-list-panel__search">
+                  <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                  <input
+                    type="search"
+                    class="voting-list-panel__search-input"
+                    [(ngModel)]="electionSearch"
+                    name="electionSearch"
+                    placeholder="Search elections…"
+                    autocomplete="off" />
+                </div>
+
+                <div class="voting-list-panel__filters">
+                  <span class="voting-list-panel__filters-label">
+                    <ion-icon name="funnel-outline" aria-hidden="true"></ion-icon>
+                    Status
+                  </span>
+                  <div class="voting-filters voting-filters--compact">
+                    <button type="button" class="voting-filter" [class.voting-filter--active]="adminStatusFilter === 'all'" (click)="setAdminStatusFilter('all')">All</button>
+                    <button type="button" class="voting-filter" [class.voting-filter--active]="adminStatusFilter === 'Draft'" (click)="setAdminStatusFilter('Draft')">Draft</button>
+                    <button type="button" class="voting-filter" [class.voting-filter--active]="adminStatusFilter === 'Published'" (click)="setAdminStatusFilter('Published')">Published</button>
+                    <button type="button" class="voting-filter" [class.voting-filter--active]="adminStatusFilter === 'Closed'" (click)="setAdminStatusFilter('Closed')">Closed</button>
+                  </div>
+                </div>
+
+                @if (organizations.length > 0) {
+                  <label class="voting-list-panel__org">
+                    <span>Organization</span>
+                    <select [(ngModel)]="orgFilter" name="orgFilter">
+                      <option [ngValue]="''">All organizations</option>
+                      @for (org of organizations; track org.id) {
+                        <option [ngValue]="org.id">{{ org.name }} ({{ getElectionCountForOrg(org.id) }})</option>
+                      }
+                    </select>
+                  </label>
+                }
+
+                <div class="voting-list-panel__list-head">
+                  <h2>Elections</h2>
+                  <span>{{ filteredEvents.length }}</span>
+                </div>
+
+                <div class="voting-list-panel__list">
+                  @if (filteredEvents.length === 0) {
+                    <div class="voting-list-panel__empty">
+                      <p>No elections match your filters.</p>
+                      <button type="button" class="btn-primary btn-sm" (click)="openCreateModal()" [disabled]="!canCreateElection">Create election</button>
+                    </div>
+                  } @else {
+                    @for (event of filteredEvents; track event.id) {
+                      <button
+                        type="button"
+                        class="voting-election-item voting-election-item--compact"
+                        [class.voting-election-item--selected]="selectedEventId === event.id"
+                        (click)="selectEvent(event.id)">
+                        <div class="voting-election-item__row">
+                          <h4 class="voting-election-item__title">{{ event.title }}</h4>
+                          <span [class]="adminStatusClass(event)">{{ votingService.getAdminStatusLabel(event) }}</span>
+                        </div>
+                        <p class="voting-election-item__org">{{ getOrgName(event.organizationId) }}</p>
+                        <div class="voting-election-item__meta voting-election-item__meta--compact">
+                          <span>{{ ballotCount(event.id) }} votes</span>
+                          <span>{{ event.positions.length }} positions</span>
+                          @if (event.published) {
+                            <span class="voting-election-item__qr-hint">{{ votingService.getStatusLabel(event.status) }}</span>
+                          }
+                        </div>
+                      </button>
+                    }
+                  }
+                </div>
+
+                <button type="button" class="btn-link voting-list-panel__help" (click)="toggleSidebarExcel()">
+                  <ion-icon [name]="sidebarExcelExpanded ? 'chevron-up-outline' : 'chevron-down-outline'" aria-hidden="true"></ion-icon>
+                  Excel import format
+                </button>
+                @if (sidebarExcelExpanded) {
+                  <div class="voting-list-panel__excel-help">
+                    <p><strong>Organization Name</strong> (or <strong>Organization</strong>), <strong>Name</strong>, <strong>Position</strong></p>
+                    <p class="field-hint">Optional: Platform, Student ID, Party</p>
+                    <p class="field-hint">Eligible voters: sheet "Eligible Voters" or voter rows (Org + Student ID)</p>
+                  </div>
+                }
+              </aside>
+
+              <div class="voting-main">
+                @if (!selectedEvent) {
+                  <div class="voting-welcome voting-welcome--compact">
+                    <div class="voting-welcome__hero">
+                      <ion-icon name="checkbox-outline" aria-hidden="true"></ion-icon>
+                      <div>
+                        <h2>Select an election</h2>
+                        <p>Pick one from the list, or start with a quick action below.</p>
+                      </div>
+                    </div>
+                    <div class="voting-welcome__grid">
+                      <button type="button" class="voting-welcome__card" (click)="openQuickSlatePicker()">
+                        <ion-icon name="cloud-upload-outline" aria-hidden="true"></ion-icon>
+                        <strong>Import Excel</strong>
+                        <span>Fastest way to add a full slate</span>
+                      </button>
+                      <button type="button" class="voting-welcome__card" (click)="openCreateModal()" [disabled]="!canCreateElection">
+                        <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+                        <strong>New election</strong>
+                        <span>Build positions &amp; candidates manually</span>
+                      </button>
+                      <div class="voting-welcome__card voting-welcome__card--info">
+                        <ion-icon name="qr-code-outline" aria-hidden="true"></ion-icon>
+                        <strong>Student QR voting</strong>
+                        <span>Publish an election to generate a scan-to-vote QR code</span>
+                      </div>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="voting-election-toolbar">
+                    <button type="button" class="voting-election-toolbar__back" (click)="closeManagePanel()" title="Back to list">
+                      <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+                    </button>
+                    <div class="voting-election-toolbar__info">
+                      <p class="voting-election-toolbar__org">{{ getOrgName(selectedEvent.organizationId) }}</p>
+                      <h2>{{ selectedEvent.title }}</h2>
+                      <div class="voting-election-toolbar__badges">
+                        <span [class]="adminStatusClass(selectedEvent)">{{ votingService.getAdminStatusLabel(selectedEvent) }}</span>
+                        <span [class]="statusClass(selectedEvent.status)">{{ votingService.getStatusLabel(selectedEvent.status) }}</span>
+                        <span class="voting-election-toolbar__votes">{{ ballotCount(selectedEvent.id) }} ballots</span>
+                      </div>
+                    </div>
+                    <div class="voting-election-toolbar__actions">
+                      @if (!selectedEvent.published && selectedEvent.status !== 'completed') {
+                        <button type="button" class="btn-primary" (click)="publishSelectedEvent()" [disabled]="!isReadyToPublish">
+                          Publish voting
+                        </button>
+                        <button type="button" class="btn-secondary" (click)="setElectionDetailTab('settings')">Edit settings</button>
+                      }
+                      @if (selectedEvent.published && selectedEvent.status !== 'completed') {
+                        <button type="button" class="btn-secondary" (click)="unpublishSelectedEvent()">Unpublish</button>
+                      }
+                      @if (selectedEvent.published) {
+                        <button type="button" class="btn-secondary" (click)="openQrModal(selectedEvent.id)">
+                          <ion-icon name="qr-code-outline" aria-hidden="true"></ion-icon>
+                          QR code
+                        </button>
+                      }
+                      @if (selectedEvent.published && selectedEvent.status === 'active') {
+                        <button type="button" class="btn-secondary" (click)="closeSelectedEvent()">Close voting</button>
+                      }
+                      <button type="button" class="btn-secondary" (click)="openResults(selectedEvent)">
+                        <ion-icon name="bar-chart-outline" aria-hidden="true"></ion-icon>
+                        Results
+                      </button>
+                      @if (selectedEvent.status !== 'completed') {
+                        <button type="button" class="btn-icon btn-icon--danger" (click)="deleteEvent(selectedEvent)" title="Delete">
+                          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  <nav class="voting-detail-tabs" aria-label="Election sections">
+                    <button type="button" class="voting-detail-tab" [class.voting-detail-tab--active]="electionDetailTab === 'overview'" (click)="setElectionDetailTab('overview')">
+                      <ion-icon name="grid-outline" aria-hidden="true"></ion-icon>
+                      Overview
+                    </button>
+                    <button type="button" class="voting-detail-tab" [class.voting-detail-tab--active]="electionDetailTab === 'slate'" (click)="setElectionDetailTab('slate')">
+                      <ion-icon name="list-outline" aria-hidden="true"></ion-icon>
+                      Positions &amp; candidates
+                    </button>
+                    <button type="button" class="voting-detail-tab" [class.voting-detail-tab--active]="electionDetailTab === 'settings'" (click)="setElectionDetailTab('settings')">
+                      <ion-icon name="settings-outline" aria-hidden="true"></ion-icon>
+                      Settings
+                    </button>
+                    <button type="button" class="voting-detail-tab" [class.voting-detail-tab--active]="electionDetailTab === 'votes'" (click)="setElectionDetailTab('votes')">
+                      <ion-icon name="people-circle-outline" aria-hidden="true"></ion-icon>
+                      Votes &amp; results
+                    </button>
+                  </nav>
+
+                  <div class="voting-main__body">
+                    @if (electionDetailTab === 'overview') {
+                      <div class="voting-overview">
+                        @if (canEditEventSettings) {
+                          <section class="voting-excel-panel" aria-label="Upload Excel">
+                            <div class="voting-excel-panel__head">
+                              <div>
+                                <h3>Upload Excel</h3>
+                                <p>Import candidates using Organization Name, Name, and Position columns (.xlsx only).</p>
+                              </div>
+                              <input
+                                #partyListInput
+                                type="file"
+                                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                hidden
+                                (change)="onPartyListSelected($event)" />
+                              <button type="button" class="btn-primary" [disabled]="partyListUploading" (click)="openPartyListPicker()">
+                                <ion-icon name="cloud-upload-outline" aria-hidden="true"></ion-icon>
+                                {{ partyListUploading ? 'Validating…' : 'Choose file' }}
+                              </button>
+                            </div>
+
+                            <div class="voting-excel-panel__requirements">
+                              @for (line of excelColumnRequirements; track line) {
+                                <p>{{ line }}</p>
+                              }
+                            </div>
+
+                            <div class="voting-excel-panel__status" [class.voting-excel-panel__status--valid]="partyListValidationStatus === 'valid'" [class.voting-excel-panel__status--invalid]="partyListValidationStatus === 'invalid'">
+                              @if (partyListValidationStatus === 'idle') {
+                                <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+                                <span>Upload a file to validate format and import candidates.</span>
+                              }
+                              @if (partyListValidationStatus === 'validating') {
+                                <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                                <span>Validating Excel file…</span>
+                              }
+                              @if (partyListValidationStatus === 'valid') {
+                                <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                                <span>
+                                  File format valid
+                                  @if (partyListValidationMeta) {
+                                    — {{ partyListValidationMeta.candidates }} candidate(s),
+                                    {{ partyListValidationMeta.organizations }} organization(s),
+                                    {{ partyListValidationMeta.voters }} eligible voter(s)
+                                  }
+                                </span>
+                              }
+                              @if (partyListValidationStatus === 'invalid') {
+                                <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+                                <span>{{ partyListImportError || partyListValidationErrors.join(' ') }}</span>
+                              }
+                            </div>
+
+                            @if (partyListImportSummary) {
+                              <p class="voting-alert voting-alert--success" role="status">{{ partyListImportSummary }}</p>
+                            }
+                            @if (selectedEvent.importedFileName) {
+                              <p class="field-hint">Last imported: {{ selectedEvent.importedFileName }}</p>
+                            }
+                          </section>
+                        }
+
+                        <section class="voting-event-details-card" aria-label="Voting event details">
+                          <div class="voting-event-details-card__head">
+                            <h3>Voting event details</h3>
+                            @if (canEditEventSettings) {
+                              <button type="button" class="btn-secondary btn-sm" (click)="setElectionDetailTab('settings')">Edit settings</button>
+                            }
+                          </div>
+                          <dl class="voting-event-details-card__grid">
+                            <div>
+                              <dt>Organization</dt>
+                              <dd>{{ getOrgName(selectedEvent.organizationId) }}</dd>
+                            </div>
+                            <div>
+                              <dt>Admin status</dt>
+                              <dd><span [class]="adminStatusClass(selectedEvent)">{{ votingService.getAdminStatusLabel(selectedEvent) }}</span></dd>
+                            </div>
+                            <div>
+                              <dt>Voting period</dt>
+                              <dd>{{ formatDate(selectedEvent.startsAt) }} – {{ formatDate(selectedEvent.endsAt) }}</dd>
+                            </div>
+                            <div>
+                              <dt>Voting window</dt>
+                              <dd><span [class]="statusClass(selectedEvent.status)">{{ votingService.getStatusLabel(selectedEvent.status) }}</span></dd>
+                            </div>
+                            <div>
+                              <dt>Positions</dt>
+                              <dd>{{ selectedEvent.positions.length }}</dd>
+                            </div>
+                            <div>
+                              <dt>Eligible voters</dt>
+                              <dd>
+                                @if (selectedEvent.eligibleStudentIds?.length) {
+                                  {{ selectedEvent.eligibleStudentIds!.length }} student(s)
+                                } @else {
+                                  <span class="voting-missing-field">Not uploaded — add Eligible Voters sheet</span>
+                                }
+                              </dd>
+                            </div>
+                            <div class="voting-event-details-card__full">
+                              <dt>Description</dt>
+                              <dd>{{ selectedEvent.description || 'No description.' }}</dd>
+                            </div>
+                          </dl>
+                        </section>
+
+                        <section class="voting-candidate-table-section" aria-label="Imported candidates">
+                          <div class="voting-candidate-table-section__head">
+                            <h3>Candidate list</h3>
+                            <span>{{ getFlatCandidateRows(selectedEvent).length }} row(s)</span>
+                          </div>
+                          @if (getFlatCandidateRows(selectedEvent).length === 0) {
+                            <div class="voting-empty voting-empty--inline">
+                              <p>No candidates yet. Upload an Excel file to import the slate.</p>
+                            </div>
+                          } @else {
+                            <div class="voting-candidate-table-wrap">
+                              <table class="voting-candidate-table">
+                                <thead>
+                                  <tr>
+                                    <th>Organization</th>
+                                    <th>Name</th>
+                                    <th>Position</th>
+                                    <th>Platform</th>
+                                    <th>Student ID</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  @for (row of getFlatCandidateRows(selectedEvent); track row.position + row.name) {
+                                    <tr>
+                                      <td>{{ row.organization }}</td>
+                                      <td>{{ row.name }}</td>
+                                      <td>{{ row.position }}</td>
+                                      <td>{{ row.platform || '—' }}</td>
+                                      <td>{{ row.studentId || '—' }}</td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          }
+                        </section>
+
+                        <div class="voting-detail__stats">
+                          <div class="voting-stat-card">
+                            <span class="voting-stat-card__label">Voting period</span>
+                            <span class="voting-stat-card__value">{{ formatDate(selectedEvent.startsAt) }} – {{ formatDate(selectedEvent.endsAt) }}</span>
+                          </div>
+                          <div class="voting-stat-card">
+                            <span class="voting-stat-card__label">Positions</span>
+                            <span class="voting-stat-card__value">{{ selectedEvent.positions.length }}</span>
+                          </div>
+                          <div class="voting-stat-card">
+                            <span class="voting-stat-card__label">Candidates</span>
+                            <span class="voting-stat-card__value">{{ getTotalCandidates(selectedEvent) }}</span>
+                          </div>
+                          <div class="voting-stat-card">
+                            <span class="voting-stat-card__label">Votes cast</span>
+                            <span class="voting-stat-card__value">{{ ballotCount(selectedEvent.id) }}</span>
+                          </div>
+                          <div class="voting-stat-card">
+                            <span class="voting-stat-card__label">Admin status</span>
+                            <span class="voting-stat-card__value">{{ votingService.getAdminStatusLabel(selectedEvent) }}</span>
+                          </div>
+                          <div class="voting-stat-card">
+                            <span class="voting-stat-card__label">Voting window</span>
+                            <span class="voting-stat-card__value">{{ votingService.getStatusLabel(selectedEvent.status) }}</span>
+                          </div>
+                        </div>
+
+                        @if (selectedEvent.status !== 'completed') {
+                          <div class="voting-checklist voting-checklist--modern">
+                            <div class="voting-checklist__head">
+                              <div>
+                                <h3>Ready to publish?</h3>
+                                <p>{{ publishChecklistProgress }}% of requirements complete</p>
+                              </div>
+                              <div
+                                class="voting-checklist__ring"
+                                role="progressbar"
+                                [attr.aria-valuenow]="publishChecklistProgress"
+                                aria-valuemin="0"
+                                aria-valuemax="100">
+                                <span>{{ publishChecklistProgress }}%</span>
+                              </div>
+                            </div>
+                            <div class="voting-checklist__track">
+                              <div class="voting-checklist__track-fill" [style.width.%]="publishChecklistProgress"></div>
+                            </div>
+                            <ul>
+                              @for (item of publishRequirements; track item.label) {
+                                <li [class.voting-checklist__item--done]="item.met">
+                                  <ion-icon [name]="item.met ? 'checkmark-circle-outline' : 'alert-circle-outline'" aria-hidden="true"></ion-icon>
+                                  {{ item.label }}
+                                </li>
+                              }
+                            </ul>
+                          </div>
+
+                          <div class="voting-overview__actions voting-overview__actions--secondary">
+                            @if (selectedEvent.published && (selectedEvent.status === 'closed' || selectedEvent.status === 'active')) {
+                              <button type="button" class="btn-primary btn-primary--large" (click)="openResults(selectedEvent)">Finalize &amp; sync officers</button>
+                            }
+                            @if (!selectedEvent.published) {
+                              <button type="button" class="btn-secondary" (click)="setElectionDetailTab('settings')">Election settings</button>
+                            }
+                          </div>
+                        } @else {
+                          <div class="voting-completed-note">
+                            <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                            <p>Finalized {{ formatDateTime(selectedEvent.finalizedAt || '') }}. Winners synced to Officers.</p>
+                            <button type="button" class="btn-secondary" (click)="openResults(selectedEvent)">View final results</button>
+                          </div>
+                        }
+
+                        <p class="voting-overview__desc">{{ selectedEvent.description || 'No description.' }}</p>
+                      </div>
+                    }
+
+                    @if (electionDetailTab === 'slate') {
+                      <div class="voting-slate">
+                        <div class="party-list-import">
+                          <div class="party-list-import__head">
+                            <div>
+                              <h4>Import from Excel</h4>
+                              <p>Add positions &amp; candidates: Organization Name, Name, Position</p>
+                            </div>
+                            <input
+                              #partyListInput
+                              type="file"
+                              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                              hidden
+                              (change)="onPartyListSelected($event)" />
+                            <button type="button" class="btn-primary party-list-import__btn" [disabled]="partyListUploading" (click)="openPartyListPicker()">
+                              <ion-icon name="cloud-upload-outline" aria-hidden="true"></ion-icon>
+                              {{ partyListUploading ? 'Importing…' : 'Upload Excel' }}
+                            </button>
+                          </div>
+                          @if (partyListImportError) {
+                            <p class="voting-alert voting-alert--error" role="alert">{{ partyListImportError }}</p>
+                          }
+                          @if (partyListImportSummary) {
+                            <p class="voting-alert voting-alert--success" role="status">{{ partyListImportSummary }}</p>
+                          }
+                        </div>
+
+                        <div class="voting-add-position-bar">
+                          <div class="voting-add-position-bar__head">
+                            <h3>Add position</h3>
+                            <p>Pick a role or type a custom title</p>
+                          </div>
+                          <div class="voting-position-presets">
+                            @for (pos of getPositionsForOrg(selectedEvent.organizationId); track pos) {
+                              <button type="button" class="chip-btn chip-btn--large" (click)="addPositionFromPreset(pos)">{{ pos }}</button>
+                            }
+                          </div>
+                          <div class="voting-custom-position voting-custom-position--large">
+                            <label class="field-label field-label--large" for="custom-position">Custom position</label>
+                            <div class="voting-custom-position__row">
+                              <input id="custom-position" type="text" [(ngModel)]="newPositionTitle" name="newPositionTitle" placeholder="e.g. Auditor, P.R.O." />
+                              <button type="button" class="btn-primary" (click)="addCustomPosition()">Add</button>
+                            </div>
+                          </div>
+                        </div>
+
+                        @if (selectedEvent.positions.length === 0) {
+                          <div class="voting-empty voting-empty--inline">
+                            <p>No positions yet. Upload Excel or add a position above.</p>
+                          </div>
+                        }
+
+                        @for (position of selectedEvent.positions; track position.id) {
+                          <div class="voting-position-card" [class.voting-position-card--needs-candidates]="position.candidates.length === 0">
+                            <div class="voting-position-card__header">
+                              <div>
+                                <h4>{{ position.title }}</h4>
+                                <span class="voting-position-card__count" [class.voting-position-card__count--warning]="position.candidates.length === 0">
+                                  {{ getCandidateCountLabel(position.candidates.length) }}
+                                </span>
+                              </div>
+                              @if (canEditEventSettings) {
+                                <button type="button" class="btn-icon btn-icon--danger" (click)="removePosition(position.id, position.title)" title="Remove position">
+                                  <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                                </button>
+                              }
+                            </div>
+                            @if (position.candidates.length) {
+                              <ul class="voting-candidate-list">
+                                @for (candidate of position.candidates; track candidate.id) {
+                                  <li class="voting-candidate-list__item">
+                                    <div class="voting-candidate-list__main">
+                                      <strong>{{ candidate.name }}</strong>
+                                      <div class="voting-candidate-list__meta">
+                                        @if (candidate.platform || candidate.bio) {
+                                          <span class="voting-candidate-party">{{ candidate.platform || candidate.bio }}</span>
+                                        }
+                                        @if (candidate.studentId) {
+                                          <span class="voting-candidate-id">ID: {{ candidate.studentId }}</span>
+                                        }
+                                      </div>
+                                      @if (candidate.bio) {
+                                        <p class="voting-candidate-list__bio">{{ candidate.bio }}</p>
+                                      }
+                                    </div>
+                                    @if (canEditEventSettings) {
+                                      <button type="button" class="btn-icon btn-icon--danger" (click)="removeCandidate(position.id, candidate.id, candidate.name)" title="Remove">
+                                        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                                      </button>
+                                    }
+                                  </li>
+                                }
+                              </ul>
+                            } @else {
+                              <p class="voting-position-card__empty">Add at least one candidate before publishing.</p>
+                            }
+                            @if (canEditEventSettings) {
+                              <button type="button" class="btn-primary voting-add-candidate-btn" (click)="openAddCandidateModal(position.id)">
+                                <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
+                                Add candidate
+                              </button>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+
+                    @if (electionDetailTab === 'settings') {
+                      <div class="voting-settings-panel voting-form-fields">
+                        <p class="voting-settings-panel__intro">Configure election title, description, organization, and voting dates.</p>
+                        @if (!canEditEventSettings) {
+                          <p class="voting-alert voting-alert--info">This election is completed and cannot be edited.</p>
+                        } @else {
+                          <label class="ballot-field">
+                            <span>Election title</span>
+                            <input type="text" [(ngModel)]="editTitle" name="editTitle" />
+                          </label>
+                          <label class="ballot-field">
+                            <span>Description</span>
+                            <textarea [(ngModel)]="editDescription" name="editDescription" rows="3" placeholder="Shown to voters"></textarea>
+                          </label>
+                          @if (canEditSelectedEventOrg) {
+                            <label class="ballot-field">
+                              <span>Organization</span>
+                              <select [(ngModel)]="selectedEventOrgId" name="selectedEventOrgId" (ngModelChange)="onSelectedEventOrgChange()">
+                                @for (org of organizations; track org.id) {
+                                  <option [ngValue]="org.id">{{ org.name }}</option>
+                                }
+                              </select>
+                            </label>
+                          } @else {
+                            <div class="voting-settings-readonly">
+                              <span class="field-label">Organization</span>
+                              <p>{{ getOrgName(selectedEvent.organizationId) }}</p>
+                            </div>
+                          }
+                          <div class="voting-modal__dates">
+                            <label class="ballot-field">
+                              <span>Voting starts</span>
+                              <input type="date" [(ngModel)]="editStartsAt" name="editStartsAt" />
+                            </label>
+                            <label class="ballot-field">
+                              <span>Voting ends</span>
+                              <input type="date" [(ngModel)]="editEndsAt" name="editEndsAt" />
+                            </label>
+                          </div>
+                          <p class="field-hint field-hint--large">Students can vote only while the election is <strong>published</strong> and within these dates.</p>
+                          @if (settingsError) {
+                            <p class="voting-alert voting-alert--error" role="alert">{{ settingsError }}</p>
+                          }
+                          @if (settingsSuccess) {
+                            <p class="voting-alert voting-alert--success" role="status">{{ settingsSuccess }}</p>
+                          }
+                          <button type="button" class="btn-primary btn-primary--large" (click)="saveEventSettings()">Save settings</button>
+                        }
+                      </div>
+                    }
+
+                    @if (electionDetailTab === 'votes') {
+                      <div class="voting-votes-panel">
+                        <div class="voting-votes-panel__summary">
+                          <h3>{{ ballotCount(selectedEvent.id) }} ballot(s) cast</h3>
+                          <button type="button" class="btn-primary" (click)="openResults(selectedEvent)">
+                            <ion-icon name="bar-chart-outline" aria-hidden="true"></ion-icon>
+                            View full results
+                          </button>
+                        </div>
+
+                        @if (selectedEventBallots.length === 0) {
+                          <p class="voting-votes-panel__empty">No votes yet. Publish the election and share the QR code with students.</p>
+                        } @else {
+                          <div class="voting-ballots-table-wrap">
+                            <table class="voting-ballots-table">
+                              <thead>
+                                <tr>
+                                  <th>Student</th>
+                                  <th>Student ID</th>
+                                  <th>Voted at</th>
+                                  <th>Verified</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (ballot of selectedEventBallots; track ballot.id) {
+                                  <tr>
+                                    <td>{{ ballot.studentName }}</td>
+                                    <td>{{ ballot.studentId }}</td>
+                                    <td>{{ formatDateTime(ballot.votedAt) }}</td>
+                                    <td>
+                                      @if (ballot.selfieDataUrl) {
+                                        <img [src]="ballot.selfieDataUrl" alt="" class="voting-ballot-selfie-thumb" />
+                                      } @else {
+                                        —
+                                      }
+                                    </td>
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                        }
+
+                        <div class="voting-votes-panel__rules">
+                          <h4>Voting rules (built-in)</h4>
+                          <ul>
+                            <li>One vote per Student ID per election</li>
+                            <li>Student must be in roster or registered accounts</li>
+                            <li>Verification selfie required with each ballot</li>
+                            <li>Must select one candidate per position</li>
+                            <li>Finalize syncs winners to Officers module</li>
+                          </ul>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+        }
+
+        @if (pageMode === 'history') {
+          <section class="page-content">
+            @if (votingService.electionHistory.length === 0) {
+              <div class="voting-empty">
+                <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+                <p>No finalized election history yet.</p>
+              </div>
+            } @else {
+              <div class="history-list">
+                @for (record of votingService.electionHistory; track record.id) {
+                  <article class="history-card" (click)="openHistoryDetail(record)">
+                    <h3>{{ record.title }}</h3>
+                    <p>{{ record.organizationName }} · {{ record.academicYear }}</p>
+                    <p class="history-card__date">Finalized {{ formatDateTime(record.finalizedAt) }}</p>
+                    <p class="history-card__count">{{ record.results.length }} position(s) decided</p>
+                  </article>
+                }
+              </div>
+            }
+          </section>
+        }
+      </main>
+    </div>
+  </div>
+  }
+  }
+</ion-content>
+
+@if (showCreateModal) {
+  <div class="voting-modal-backdrop" (click)="closeCreateModal()">
+    <div class="voting-modal voting-modal--form" role="dialog" aria-labelledby="create-election-title" (click)="$event.stopPropagation()">
+      <div class="voting-modal__header">
+        <h2 id="create-election-title">New election</h2>
+        <button type="button" class="btn-icon" (click)="closeCreateModal()"><ion-icon name="close-outline" aria-hidden="true"></ion-icon></button>
+      </div>
+      <div class="voting-modal__body voting-form-fields">
+        <label class="ballot-field">
+          <span>Title</span>
+          <input type="text" [(ngModel)]="createTitle" name="createTitle" placeholder="e.g. ELITE Officer Elections 2026" />
+        </label>
+        <label class="ballot-field">
+          <span>Description</span>
+          <textarea [(ngModel)]="createDescription" name="createDescription" rows="3" placeholder="Optional details for voters"></textarea>
+        </label>
+        <label class="ballot-field">
+          <span>Organization</span>
+          @if (organizations.length === 0) {
+            <p class="voting-alert voting-alert--info">No organizations yet. Add one below first.</p>
+          } @else {
+            <select [(ngModel)]="createOrgId" name="createOrgId">
+              @for (org of organizations; track org.id) {
+                <option [ngValue]="org.id">{{ org.name }}</option>
+              }
+            </select>
+          }
+          <button type="button" class="btn-link ballot-field__inline-action" (click)="openAddOrgModal()">
+            <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+            Add new organization
+          </button>
+        </label>
+        <div class="voting-modal__dates">
+          <label class="ballot-field">
+            <span>Starts</span>
+            <input type="date" [(ngModel)]="createStartsAt" name="createStartsAt" />
+          </label>
+          <label class="ballot-field">
+            <span>Ends</span>
+            <input type="date" [(ngModel)]="createEndsAt" name="createEndsAt" />
+          </label>
+        </div>
+        @if (createError) {
+          <p class="voting-alert voting-alert--error" role="alert">{{ createError }}</p>
+        }
+      </div>
+      <div class="voting-modal__footer voting-modal__footer--spacious">
+        <button type="button" class="btn-secondary btn-secondary--large" (click)="closeCreateModal()">Cancel</button>
+        <button type="button" class="btn-primary btn-primary--large" (click)="submitCreateEvent()" [disabled]="!canCreateElection">Create election</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showResultsFor) {
+  <div class="voting-modal-backdrop" (click)="closeResults()">
+    <div class="voting-modal voting-modal--wide" role="dialog" (click)="$event.stopPropagation()">
+      <div class="voting-modal__header">
+        <h2>Results — {{ showResultsFor.title }}</h2>
+        <button type="button" class="btn-icon" (click)="closeResults()"><ion-icon name="close-outline" aria-hidden="true"></ion-icon></button>
+      </div>
+      <div class="voting-modal__body">
+        <p class="results-summary">{{ ballotCount(showResultsFor.id) }} total ballot(s) cast</p>
+        @for (result of resultsData; track result.positionId) {
+          <div class="results-position">
+            <h3>{{ result.positionTitle }}</h3>
+            <ul>
+              @for (c of result.candidates; track c.candidateId) {
+                <li [class.results-winner]="c.candidateId === result.winnerCandidateId">
+                  <span>{{ c.name }}</span>
+                  <span class="results-votes">{{ c.votes }} vote(s)</span>
+                  @if (c.candidateId === result.winnerCandidateId) {
+                    <span class="results-badge"><ion-icon name="trophy-outline" aria-hidden="true"></ion-icon> Winner</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+      <div class="voting-modal__footer">
+        @if (showResultsFor.status !== 'completed') {
+          <button type="button" class="btn-primary" (click)="finalizeEvent(showResultsFor)">Finalize &amp; sync officers</button>
+        }
+        <button type="button" class="btn-secondary" (click)="closeResults()">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (historyDetail) {
+  <div class="voting-modal-backdrop" (click)="closeHistoryDetail()">
+    <div class="voting-modal" role="dialog" (click)="$event.stopPropagation()">
+      <div class="voting-modal__header">
+        <h2>{{ historyDetail.title }}</h2>
+        <button type="button" class="btn-icon" (click)="closeHistoryDetail()"><ion-icon name="close-outline" aria-hidden="true"></ion-icon></button>
+      </div>
+      <div class="voting-modal__body">
+        <p>{{ historyDetail.organizationName }} · {{ historyDetail.academicYear }}</p>
+        <p>Finalized {{ formatDateTime(historyDetail.finalizedAt) }}</p>
+        <ul class="history-results">
+          @for (r of historyDetail.results; track r.position) {
+            <li>
+              <strong>{{ r.position }}</strong>
+              <span>{{ r.winnerName }} ({{ r.voteCount }} votes)</span>
+            </li>
+          }
+        </ul>
+      </div>
+      <div class="voting-modal__footer">
+        <button type="button" class="btn-secondary" (click)="closeHistoryDetail()">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (excelImportMode) {
+  <div class="voting-modal-backdrop" (click)="closeExcelImportModal()">
+    <div class="voting-modal voting-modal--excel" role="dialog" aria-labelledby="excel-import-title" (click)="$event.stopPropagation()">
+      <div class="voting-modal__header voting-modal__header--info">
+        <ion-icon name="document-attach-outline" aria-hidden="true"></ion-icon>
+        <h2 id="excel-import-title">Excel upload requirements</h2>
+      </div>
+      <div class="voting-modal__body">
+        <p class="voting-excel-modal__intro">
+          @if (excelImportMode === 'quick') {
+            Your file will create one or more voting events. Make sure the first sheet follows the format below.
+          } @else {
+            Your file will import candidates into this election. Make sure it follows the format below.
+          }
+        </p>
+
+        <div class="voting-excel-modal__warning">
+          <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+          <div>
+            <p><strong>Required columns (exact names):</strong></p>
+            <ul class="voting-excel-modal__columns voting-excel-modal__columns--required">
+              @for (col of excelRequiredColumns; track col) {
+                <li>{{ col }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+
+        <p class="voting-excel-modal__label">Optional columns</p>
+        <ul class="voting-excel-modal__columns">
+          @for (col of excelOptionalColumns; track col) {
+            <li>{{ col }}</li>
+          }
+        </ul>
+
+        <p class="voting-excel-modal__label">Eligible voters (required to publish)</p>
+        <ul class="voting-excel-modal__notes">
+          <li>Add a sheet named <strong>Eligible Voters</strong> with column <strong>Student ID</strong>, or</li>
+          <li>Add voter rows: <strong>Organization Name</strong> + <strong>Student ID</strong> (leave Name and Position empty)</li>
+        </ul>
+
+        <p class="voting-excel-modal__file-type">Accepted file type: <strong>.xlsx</strong> only</p>
+      </div>
+      <div class="voting-modal__footer">
+        <button type="button" class="btn-secondary" (click)="closeExcelImportModal()">Cancel</button>
+        <button type="button" class="btn-primary" (click)="confirmExcelImport()">Choose file</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (excelImportFailure) {
+  <div class="voting-modal-backdrop" (click)="closeExcelImportFailure()">
+    <div class="voting-modal voting-modal--excel voting-modal--excel-reject" role="alertdialog" aria-labelledby="excel-failure-title" (click)="$event.stopPropagation()">
+      <div class="voting-modal__header voting-modal__header--danger">
+        <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+        <h2 id="excel-failure-title">File not imported</h2>
+      </div>
+      <div class="voting-modal__body">
+        <p class="voting-excel-modal__intro">
+          <strong>{{ excelImportFailure.fileName }}</strong> could not be imported. Fix the issues below and try again.
+        </p>
+
+        <div class="voting-excel-modal__errors">
+          @for (issue of excelImportFailure.errors; track issue) {
+            <p>{{ issue }}</p>
+          }
+        </div>
+
+        <div class="voting-excel-modal__warning">
+          <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+          <div>
+            <p><strong>Required columns (exact names):</strong></p>
+            <ul class="voting-excel-modal__columns voting-excel-modal__columns--required">
+              @for (col of excelRequiredColumns; track col) {
+                <li>{{ col }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+
+        <p class="voting-excel-modal__label">Optional columns</p>
+        <ul class="voting-excel-modal__columns">
+          @for (col of excelOptionalColumns; track col) {
+            <li>{{ col }}</li>
+          }
+        </ul>
+      </div>
+      <div class="voting-modal__footer">
+        <button type="button" class="btn-primary" (click)="closeExcelImportFailure()">OK, got it</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (actionConfirm) {
+  <div class="voting-modal-backdrop" (click)="closeActionConfirm()">
+    <div class="voting-modal voting-modal--confirm" role="alertdialog" (click)="$event.stopPropagation()">
+      <div class="voting-modal__header">
+        <h2>{{ actionConfirm.title }}</h2>
+      </div>
+      <div class="voting-modal__body">
+        <p>{{ actionConfirm.message }}</p>
+      </div>
+      <div class="voting-modal__footer">
+        <button type="button" class="btn-secondary" (click)="closeActionConfirm()">Cancel</button>
+        <button type="button" class="btn-primary" [class.btn-danger]="actionConfirm.danger" (click)="runActionConfirm()">
+          {{ actionConfirm.confirmLabel }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showAddOrgModal) {
+  <div class="voting-modal-backdrop" (click)="closeAddOrgModal()">
+    <div class="voting-modal voting-modal--form" role="dialog" aria-labelledby="add-org-title" (click)="$event.stopPropagation()">
+      <div class="voting-modal__header">
+        <h2 id="add-org-title">
+          <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+          Add organization
+        </h2>
+        <button type="button" class="btn-icon" (click)="closeAddOrgModal()"><ion-icon name="close-outline" aria-hidden="true"></ion-icon></button>
+      </div>
+      <div class="voting-modal__body voting-form-fields">
+        <p class="voting-modal__intro">New organizations appear in Voting, Officers, and other modules automatically.</p>
+        <label class="ballot-field">
+          <span>Organization name <span class="field-required">*</span></span>
+          <input
+            type="text"
+            [(ngModel)]="newOrgName"
+            name="newOrgName"
+            placeholder="e.g. ELITE, Obra, ASP"
+            (keyup.enter)="saveNewOrganization()" />
+        </label>
+        <div class="org-logo-upload">
+          <span class="field-label">Logo (optional)</span>
+          <input id="voting-new-org-logo" type="file" accept="image/*" hidden (change)="onNewOrgLogoSelected($event)" />
+          <div class="org-logo-upload__actions">
+            <button type="button" class="btn-secondary" (click)="openNewOrgLogoPicker()">
+              <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+              {{ newOrgLogoUrl ? 'Change logo' : 'Choose image' }}
+            </button>
+            @if (newOrgLogoUrl) {
+              <button type="button" class="btn-link" (click)="newOrgLogoUrl = ''">Remove</button>
+            }
+          </div>
+          @if (newOrgLogoUrl) {
+            <img [src]="newOrgLogoUrl" alt="" class="org-logo-upload__preview" />
+          }
+        </div>
+        @if (newOrgError) {
+          <p class="voting-alert voting-alert--error" role="alert">{{ newOrgError }}</p>
+        }
+      </div>
+      <div class="voting-modal__footer voting-modal__footer--spacious">
+        <button type="button" class="btn-secondary btn-secondary--large" (click)="closeAddOrgModal()">Cancel</button>
+        <button type="button" class="btn-primary btn-primary--large" [disabled]="!newOrgName.trim()" (click)="saveNewOrganization()">Add organization</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (addCandidateModalPositionId !== null) {
+  <div class="voting-modal-backdrop" (click)="closeAddCandidateModal()">
+    <div
+      class="voting-modal voting-modal--form"
+      role="dialog"
+      aria-labelledby="add-candidate-title"
+      (click)="$event.stopPropagation()">
+      <div class="voting-modal__header">
+        <h2 id="add-candidate-title">Add candidate</h2>
+        <button type="button" class="btn-icon" (click)="closeAddCandidateModal()">
+          <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+      <div class="voting-modal__body voting-form-fields">
+        <p class="voting-modal__position-tag">{{ addCandidateModalPositionTitle }}</p>
+        <p class="voting-modal__intro">Only the candidate’s full name is required. Student ID can auto-fill the name from enrolled students.</p>
+
+        <label class="ballot-field" [attr.for]="'modalCandName' + addCandidateModalPositionId">
+          <span>Full name <span class="field-required">*</span></span>
+          <input
+            [id]="'modalCandName' + addCandidateModalPositionId"
+            type="text"
+            [(ngModel)]="getCandidateForm(addCandidateModalPositionId).name"
+            [name]="'modalCandName' + addCandidateModalPositionId"
+            placeholder="e.g. Juan Dela Cruz"
+            autocomplete="name" />
+        </label>
+
+        <label class="ballot-field" [attr.for]="'modalCandId' + addCandidateModalPositionId">
+          <span>Student ID</span>
+          <input
+            [id]="'modalCandId' + addCandidateModalPositionId"
+            type="text"
+            [(ngModel)]="getCandidateForm(addCandidateModalPositionId).studentId"
+            [name]="'modalCandId' + addCandidateModalPositionId"
+            placeholder="e.g. 2023-001234"
+            (blur)="onCandidateStudentIdBlur(addCandidateModalPositionId)" />
+        </label>
+        <p class="field-hint field-hint--large">Optional. Tab out of the field to look up enrolled students.</p>
+        @if (candidateStudentIdHints[addCandidateModalPositionId]) {
+          <p class="field-hint field-hint--info field-hint--large">{{ candidateStudentIdHints[addCandidateModalPositionId] }}</p>
+        }
+
+        <label class="ballot-field" [attr.for]="'modalCandParty' + addCandidateModalPositionId">
+          <span>Party / slate</span>
+          <input
+            [id]="'modalCandParty' + addCandidateModalPositionId"
+            type="text"
+            [(ngModel)]="getCandidateForm(addCandidateModalPositionId).partyName"
+            [name]="'modalCandParty' + addCandidateModalPositionId"
+            placeholder="e.g. TERA United" />
+        </label>
+
+        <label class="ballot-field" [attr.for]="'modalCandBio' + addCandidateModalPositionId">
+          <span>Short bio</span>
+          <textarea
+            [id]="'modalCandBio' + addCandidateModalPositionId"
+            rows="3"
+            [(ngModel)]="getCandidateForm(addCandidateModalPositionId).bio"
+            [name]="'modalCandBio' + addCandidateModalPositionId"
+            placeholder="Optional note shown on the ballot"></textarea>
+        </label>
+
+        @if (candidateFormErrors[addCandidateModalPositionId]) {
+          <p class="voting-alert voting-alert--error" role="alert">{{ candidateFormErrors[addCandidateModalPositionId] }}</p>
+        }
+      </div>
+      <div class="voting-modal__footer voting-modal__footer--spacious">
+        <button type="button" class="btn-secondary btn-secondary--large" (click)="closeAddCandidateModal()">Cancel</button>
+        <button type="button" class="btn-primary btn-primary--large" (click)="submitAddCandidateModal()">
+          <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
+          Add candidate
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (qrModalEvent) {
+  <div class="voting-modal-backdrop" (click)="closeQrModal()">
+    <div class="voting-modal voting-modal--form voting-qr-modal" role="dialog" aria-labelledby="voting-qr-title" (click)="$event.stopPropagation()">
+      <div class="voting-modal__header">
+        <h2 id="voting-qr-title">Election QR code</h2>
+        <button type="button" class="btn-icon" (click)="closeQrModal()">
+          <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+      <div class="voting-modal__body voting-qr-modal__body">
+        <p class="voting-qr-modal__event">{{ qrModalEvent.title }}</p>
+        <p class="voting-qr-modal__hint">Students scan this code to open the voting page, sign in, verify with a selfie, and cast their ballot.</p>
+        <div class="voting-qr-modal__image-wrap">
+          @if (qrCodeDataUrl) {
+            <img [src]="qrCodeDataUrl" alt="Election voting QR code" class="voting-qr-modal__image" />
+          } @else {
+            <p class="voting-qr-modal__loading">Generating QR code…</p>
+          }
+        </div>
+        <div class="voting-qr-modal__actions">
+          <button type="button" class="btn-secondary" (click)="downloadQr()" [disabled]="!qrCodeDataUrl">
+            <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
+            Download
+          </button>
+          <button type="button" class="btn-primary" (click)="shareQr()" [disabled]="!qrCodeDataUrl">
+            <ion-icon name="share-outline" aria-hidden="true"></ion-icon>
+            Share
+          </button>
+        </div>
+      </div>
+      <div class="voting-modal__footer">
+        <button type="button" class="btn-secondary" (click)="closeQrModal()">Close</button>
+      </div>
+    </div>
+  </div>
+}

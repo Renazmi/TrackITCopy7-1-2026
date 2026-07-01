@@ -1,20 +1,129 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>
-      Blank
-    </ion-title>
-  </ion-toolbar>
-</ion-header>
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-home">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="dashboard"></app-admin-top-nav>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Blank</ion-title>
-    </ion-toolbar>
-  </ion-header>
+      <main class="admin-shell__body page-main student-dashboard-main">
+        <header class="dash-header">
+          <div class="dash-header__text">
+            <h1 class="dash-header__title">
+              <ion-icon name="grid-outline" class="header-icon" aria-hidden="true"></ion-icon>
+              Dashboard
+            </h1>
+            <p class="dash-header__subtitle">
+              Welcome, {{ studentName }}. Browse campus events — ongoing, upcoming, and completed.
+            </p>
+          </div>
+          <div class="dash-header__date">
+            <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+            <span>{{ todayLabel }}</span>
+          </div>
+        </header>
 
-  <div id="container">
-    <strong>Ready to create an app?</strong>
-    <p>Start with Ionic <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">UI Components</a></p>
+        <section class="student-dash-panels">
+          <article class="dashboard-panel dashboard-panel--events">
+            <div class="panel-header">
+              <h2><ion-icon name="calendar-outline"></ion-icon> Campus events</h2>
+              <button type="button" class="panel-link" (click)="goToEvents()">
+                View all
+                <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+              </button>
+            </div>
+
+            <div class="panel-body">
+              <section class="events-group">
+                <h3 class="events-group__title">Ongoing</h3>
+                @if (ongoingEvents.length === 0) {
+                  <p class="panel-empty">No events are happening right now.</p>
+                } @else {
+                  <ul class="event-list">
+                    @for (event of ongoingEvents; track event.id) {
+                      <li class="event-item">
+                        <span class="event-item__date">{{ formatEventShortDate(event.whenDate) }}</span>
+                        <div class="event-item__main">
+                          <span class="event-title">{{ event.title }}</span>
+                          @if (event.description) {
+                            <span class="event-description">{{ event.description }}</span>
+                          }
+                          <span class="event-meta">
+                            <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                            {{ formatEventTime(event.whenTime) }}
+                          </span>
+                          <span class="event-meta">
+                            <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                            {{ event.where }}
+                          </span>
+                        </div>
+                        <span class="event-badge event-badge--current">Ongoing</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </section>
+
+              <section class="events-group">
+                <h3 class="events-group__title">Upcoming</h3>
+                @if (upcomingEvents.length === 0) {
+                  <p class="panel-empty">No upcoming events scheduled.</p>
+                } @else {
+                  <ul class="event-list">
+                    @for (event of upcomingEvents; track event.id) {
+                      <li class="event-item">
+                        <span class="event-item__date">{{ formatEventShortDate(event.whenDate) }}</span>
+                        <div class="event-item__main">
+                          <span class="event-title">{{ event.title }}</span>
+                          @if (event.description) {
+                            <span class="event-description">{{ event.description }}</span>
+                          }
+                          <span class="event-meta">
+                            <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                            {{ formatEventTime(event.whenTime) }}
+                          </span>
+                          <span class="event-meta">
+                            <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                            {{ event.where }}
+                          </span>
+                        </div>
+                        <span class="event-badge event-badge--upcoming">Upcoming</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </section>
+
+              <section class="events-group">
+                <h3 class="events-group__title">Done</h3>
+                @if (doneEvents.length === 0) {
+                  <p class="panel-empty">No completed events yet.</p>
+                } @else {
+                  <ul class="event-list">
+                    @for (event of doneEvents; track event.id) {
+                      <li class="event-item">
+                        <span class="event-item__date">{{ formatEventShortDate(event.whenDate) }}</span>
+                        <div class="event-item__main">
+                          <span class="event-title">{{ event.title }}</span>
+                          @if (event.description) {
+                            <span class="event-description">{{ event.description }}</span>
+                          }
+                          <span class="event-meta">
+                            <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                            {{ formatEventTime(event.whenTime) }}
+                          </span>
+                          <span class="event-meta">
+                            <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                            {{ event.where }}
+                          </span>
+                        </div>
+                        <span class="event-badge event-badge--ended">Done</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </section>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
   </div>
 </ion-content>

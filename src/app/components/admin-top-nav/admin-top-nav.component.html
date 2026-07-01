@@ -1,0 +1,592 @@
+<header
+  class="admin-top-nav"
+  [class.admin-top-nav--menu-open]="showEventsMenu || showMoreMenu || showUserMenu || showNotificationsMenu || showMobileNav"
+  [class.admin-top-nav--member-account]="usesMemberAccountMenu">
+  <button
+    type="button"
+    class="admin-top-nav__menu-toggle"
+    (click)="toggleMobileNav()"
+    [attr.aria-expanded]="showMobileNav"
+    aria-controls="admin-mobile-nav"
+    aria-label="Navigation menu">
+    <ion-icon [name]="showMobileNav ? 'close-outline' : 'menu-outline'" aria-hidden="true"></ion-icon>
+  </button>
+
+  <div class="admin-top-nav__brand">
+    <img [src]="logoPath" alt="TrackIT" class="admin-top-nav__logo" />
+  </div>
+
+  <nav
+    class="admin-top-nav__links"
+    [class.admin-top-nav__links--menu-open]="showEventsMenu || showMoreMenu || showUserMenu"
+    aria-label="Main navigation">
+    <div class="admin-top-nav__links-track">
+      <button
+        *ngFor="let link of visibleNavLinksStart"
+        type="button"
+        class="admin-top-nav__link"
+        [class.admin-top-nav__link--active]="activePage === link.id"
+        [attr.aria-label]="link.label"
+        [attr.title]="link.label"
+        (click)="navigate(link.route)">
+        <span class="admin-top-nav__link-icon">
+          <ion-icon [name]="link.icon" aria-hidden="true"></ion-icon>
+        </span>
+        <span class="admin-top-nav__link-text">{{ link.label }}</span>
+      </button>
+
+      <button
+        *ngFor="let link of visibleFlatNavLinks"
+        type="button"
+        class="admin-top-nav__link"
+        [class.admin-top-nav__link--active]="isFlatLinkActive(link)"
+        [attr.aria-label]="link.label"
+        [attr.title]="link.label"
+        (click)="navigate(link.route)">
+        <span class="admin-top-nav__link-icon">
+          <ion-icon [name]="link.icon" aria-hidden="true"></ion-icon>
+        </span>
+        <span class="admin-top-nav__link-text">{{ link.label }}</span>
+      </button>
+
+      <div
+        *ngIf="showEventsNavGroup"
+        class="admin-top-nav__group"
+        [class.admin-top-nav__group--open]="showEventsMenu"
+        [class.admin-top-nav__group--active]="isEventsGroupActive">
+        <button
+          #eventsTrigger
+          type="button"
+          class="admin-top-nav__link admin-top-nav__link--parent"
+          [class.admin-top-nav__link--active]="isEventsGroupActive"
+          (click)="toggleEventsMenu()"
+          [attr.aria-expanded]="showEventsMenu"
+          aria-haspopup="menu"
+          aria-label="Events"
+          [attr.title]="eventsNavGroup.label">
+          <span class="admin-top-nav__link-icon">
+            <ion-icon [name]="eventsNavGroup.icon" aria-hidden="true"></ion-icon>
+          </span>
+          <span class="admin-top-nav__link-text">{{ eventsNavGroup.label }}</span>
+          <ion-icon
+            [name]="showEventsMenu ? 'chevron-up-outline' : 'chevron-down-outline'"
+            class="admin-top-nav__group-chevron"
+            aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+
+      <button
+        *ngFor="let link of visibleNavLinksPrimary"
+        type="button"
+        class="admin-top-nav__link"
+        [class.admin-top-nav__link--active]="isPrimaryLinkActive(link)"
+        [attr.aria-label]="link.label"
+        [attr.title]="link.label"
+        (click)="navigate(link.route)">
+        <span class="admin-top-nav__link-icon">
+          <ion-icon [name]="link.icon" aria-hidden="true"></ion-icon>
+        </span>
+        <span class="admin-top-nav__link-text">{{ link.label }}</span>
+      </button>
+
+      <div
+        *ngIf="showMoreNavGroup"
+        class="admin-top-nav__group admin-top-nav__group--more"
+        [class.admin-top-nav__group--open]="showMoreMenu"
+        [class.admin-top-nav__group--active]="isMoreGroupActive">
+        <button
+          #moreTrigger
+          type="button"
+          class="admin-top-nav__link admin-top-nav__link--parent admin-top-nav__link--more"
+          [class.admin-top-nav__link--active]="isMoreGroupActive"
+          (click)="toggleMoreMenu()"
+          [attr.aria-expanded]="showMoreMenu"
+          aria-haspopup="menu"
+          aria-label="More navigation"
+          title="More">
+          <span class="admin-top-nav__link-icon">
+            <ion-icon [name]="moreNavGroup.icon" aria-hidden="true"></ion-icon>
+          </span>
+          <span class="admin-top-nav__link-text">{{ moreNavGroup.label }}</span>
+          <ion-icon
+            [name]="showMoreMenu ? 'chevron-up-outline' : 'chevron-down-outline'"
+            class="admin-top-nav__group-chevron"
+            aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="admin-top-nav__actions">
+    <div
+      *ngIf="showNotifications"
+      class="admin-top-nav__notify-wrap"
+      [class.admin-top-nav__notify-wrap--open]="showNotificationsMenu">
+      <button
+        type="button"
+        class="admin-top-nav__notify"
+        [class.admin-top-nav__notify--active]="showNotificationsMenu"
+        (click)="goNotifications()"
+        [attr.aria-expanded]="showNotificationsMenu"
+        aria-haspopup="true"
+        aria-label="Notifications">
+        <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
+        <span class="admin-top-nav__badge" *ngIf="notificationCount > 0">{{ notificationCount }}</span>
+      </button>
+
+      <div class="admin-top-nav__notifications" *ngIf="showNotificationsMenu" (click)="$event.stopPropagation()">
+        <div class="admin-top-nav__notifications-header">
+          <span class="admin-top-nav__notifications-title">Notifications</span>
+          <span class="admin-top-nav__notifications-count" *ngIf="notificationCount > 0">{{ notificationCount }} new</span>
+        </div>
+        <ul class="admin-top-nav__notifications-list">
+          <li class="admin-top-nav__notification-item">
+            <span class="admin-top-nav__notification-dot" aria-hidden="true"></span>
+            <div class="admin-top-nav__notification-body">
+              <strong>New officer added</strong>
+              <p>Faith Turtogo was added under ELITE.</p>
+              <time>2 hours ago</time>
+            </div>
+          </li>
+          <li class="admin-top-nav__notification-item">
+            <span class="admin-top-nav__notification-dot" aria-hidden="true"></span>
+            <div class="admin-top-nav__notification-body">
+              <strong>Event published</strong>
+              <p>Orientation Day is now live for attendance.</p>
+              <time>Yesterday</time>
+            </div>
+          </li>
+          <li class="admin-top-nav__notification-item">
+            <span class="admin-top-nav__notification-dot" aria-hidden="true"></span>
+            <div class="admin-top-nav__notification-body">
+              <strong>Report submitted</strong>
+              <p>A new accomplishment report was filed.</p>
+              <time>2 days ago</time>
+            </div>
+          </li>
+        </ul>
+        <p class="admin-top-nav__notifications-footnote">Notification center module coming soon.</p>
+      </div>
+    </div>
+
+    <div class="admin-top-nav__user-wrap" [class.admin-top-nav__user-wrap--open]="showUserMenu">
+      <button
+        #userMenuTrigger
+        type="button"
+        class="admin-top-nav__user"
+        (click)="toggleUserMenu()"
+        aria-haspopup="true"
+        [attr.aria-expanded]="showUserMenu"
+        [attr.aria-label]="displayName + ', ' + roleLabel">
+        <span class="admin-top-nav__avatar">
+          <img *ngIf="profilePictureUrl" [src]="profilePictureUrl" alt="" />
+          <span *ngIf="!profilePictureUrl" class="admin-top-nav__avatar-fallback">{{ displayName.charAt(0) }}</span>
+        </span>
+        <span class="admin-top-nav__user-text">
+          <span class="admin-top-nav__user-name">{{ displayName }}</span>
+          <span class="admin-top-nav__user-role">{{ roleLabel }}</span>
+        </span>
+        <ion-icon name="chevron-down-outline" class="admin-top-nav__chevron" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div
+  class="admin-top-nav__menu admin-top-nav__menu--floating"
+  *ngIf="showUserMenu"
+  role="menu"
+  aria-label="Account menu"
+  [style.top.px]="userMenuTop"
+  [style.right.px]="userMenuRight"
+  (click)="$event.stopPropagation()">
+  <div class="admin-top-nav__menu-header">
+    <span class="admin-top-nav__menu-name">{{ displayName }}</span>
+    <span class="admin-top-nav__menu-role">{{ roleLabel }}</span>
+  </div>
+  <div class="admin-top-nav__menu-theme">
+    <div class="admin-top-nav__theme-row">
+      <ion-icon [name]="isDarkMode ? 'moon-outline' : 'sunny-outline'" aria-hidden="true"></ion-icon>
+      <span class="admin-top-nav__theme-label">Dark mode</span>
+      <label class="admin-top-nav__theme-switch">
+        <input
+          type="checkbox"
+          class="admin-top-nav__theme-input"
+          [checked]="isDarkMode"
+          (change)="onDarkModeToggle($event)"
+          aria-label="Toggle dark mode" />
+        <span class="admin-top-nav__theme-slider" aria-hidden="true"></span>
+      </label>
+    </div>
+  </div>
+  <div class="admin-top-nav__menu-divider" aria-hidden="true"></div>
+  <button
+    *ngIf="canOpenSettings"
+    type="button"
+    role="menuitem"
+    class="admin-top-nav__menu-item admin-top-nav__menu-item--settings"
+    [class.admin-top-nav__menu-item--active]="activePage === 'settings'"
+    (click)="goToAccountSettings()">
+    <ion-icon name="settings-outline" aria-hidden="true"></ion-icon>
+    Account settings
+  </button>
+  <button
+    type="button"
+    role="menuitem"
+    class="admin-top-nav__menu-item admin-top-nav__menu-item--system"
+    (click)="onAboutSystem()">
+    <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+    About TrackIT
+  </button>
+  <div class="admin-top-nav__menu-divider" aria-hidden="true"></div>
+  <button type="button" role="menuitem" class="admin-top-nav__menu-item admin-top-nav__menu-item--logout" (click)="onLogout()">
+    <ion-icon name="log-out-outline" aria-hidden="true"></ion-icon>
+    Logout
+  </button>
+</div>
+
+<div
+  class="admin-top-nav__submenu admin-top-nav__submenu--floating"
+  *ngIf="showEventsMenu && !isMobileNavViewport"
+  role="menu"
+  aria-label="Events options"
+  [style.top.px]="eventsMenuTop"
+  [style.left.px]="eventsMenuLeft"
+  (click)="$event.stopPropagation()">
+  <p class="admin-top-nav__submenu-title">Events</p>
+  <p class="admin-top-nav__submenu-hint">Choose what you want to do</p>
+  <button
+    *ngFor="let child of visibleEventsChildren"
+    type="button"
+    role="menuitem"
+    class="admin-top-nav__sublink"
+    [class.admin-top-nav__sublink--active]="isEventsChildActive(child.id)"
+    (click)="onEventsMenuChildClick(child.route, $event)">
+    <span class="admin-top-nav__sublink-icon">
+      <ion-icon [name]="child.icon" aria-hidden="true"></ion-icon>
+    </span>
+    <span class="admin-top-nav__sublink-text">
+      <span class="admin-top-nav__sublink-label">{{ child.label }}</span>
+      <span class="admin-top-nav__sublink-desc">{{ child.description }}</span>
+    </span>
+  </button>
+</div>
+
+<div
+  class="admin-top-nav__submenu admin-top-nav__submenu--floating admin-top-nav__submenu--more"
+  *ngIf="showMoreMenu && !isMobileNavViewport"
+  role="menu"
+  aria-label="More modules"
+  [style.top.px]="moreMenuTop"
+  [style.left.px]="moreMenuLeft"
+  (click)="$event.stopPropagation()">
+  <p class="admin-top-nav__submenu-title">More</p>
+  <button
+    *ngFor="let child of visibleMoreChildren"
+    type="button"
+    role="menuitem"
+    class="admin-top-nav__more-link"
+    [class.admin-top-nav__more-link--active]="isMoreChildActive(child.id)"
+    (click)="onMoreMenuChildClick(child.route, $event)">
+    <span class="admin-top-nav__more-link-icon">
+      <ion-icon [name]="child.icon" aria-hidden="true"></ion-icon>
+    </span>
+    <span class="admin-top-nav__more-link-label">{{ child.label }}</span>
+  </button>
+</div>
+
+<div
+  class="admin-top-nav__backdrop"
+  *ngIf="showUserMenu || showEventsMenu || showMoreMenu || showNotificationsMenu || showMobileNav"
+  (click)="closeAllMenus()"
+  aria-hidden="true"></div>
+
+<aside
+  id="admin-mobile-nav"
+  class="admin-top-nav__drawer"
+  *ngIf="showMobileNav"
+  role="navigation"
+  aria-label="Mobile navigation"
+  (click)="$event.stopPropagation()">
+  <div class="admin-top-nav__drawer-head">
+    <div class="admin-top-nav__drawer-brand">
+      <img [src]="logoPath" alt="" class="admin-top-nav__drawer-logo" />
+      <div>
+        <p class="admin-top-nav__drawer-title">TrackIT</p>
+        <p class="admin-top-nav__drawer-subtitle">{{ navigationSubtitle }}</p>
+      </div>
+    </div>
+    <button type="button" class="admin-top-nav__drawer-close" (click)="closeMobileNav()" aria-label="Close menu">
+      <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+    </button>
+  </div>
+
+  <nav class="admin-top-nav__drawer-nav">
+    <button
+      *ngFor="let link of visibleNavLinksStart"
+      type="button"
+      class="admin-top-nav__drawer-link"
+      [class.admin-top-nav__drawer-link--active]="activePage === link.id"
+      (click)="navigate(link.route)">
+      <ion-icon [name]="link.icon" aria-hidden="true"></ion-icon>
+      <span>{{ link.label }}</span>
+    </button>
+
+    <button
+      *ngFor="let link of visibleFlatNavLinks"
+      type="button"
+      class="admin-top-nav__drawer-link"
+      [class.admin-top-nav__drawer-link--active]="isFlatLinkActive(link)"
+      (click)="navigate(link.route)">
+      <ion-icon [name]="link.icon" aria-hidden="true"></ion-icon>
+      <span>{{ link.label }}</span>
+    </button>
+
+    <div class="admin-top-nav__drawer-section" *ngIf="showEventsNavGroup">
+      <button
+        type="button"
+        class="admin-top-nav__drawer-section-trigger"
+        [class.admin-top-nav__drawer-section-trigger--active]="isEventsGroupActive"
+        (click)="toggleMobileEventsSection()"
+        [attr.aria-expanded]="mobileEventsExpanded">
+        <span class="admin-top-nav__drawer-section-label">
+          <ion-icon [name]="eventsNavGroup.icon" aria-hidden="true"></ion-icon>
+          {{ eventsNavGroup.label }}
+        </span>
+        <ion-icon
+          [name]="mobileEventsExpanded ? 'chevron-up-outline' : 'chevron-down-outline'"
+          aria-hidden="true"></ion-icon>
+      </button>
+      <div class="admin-top-nav__drawer-section-body" *ngIf="mobileEventsExpanded">
+        <button
+          *ngFor="let child of visibleEventsChildren"
+          type="button"
+          class="admin-top-nav__drawer-sublink"
+          [class.admin-top-nav__drawer-sublink--active]="isEventsChildActive(child.id)"
+          (click)="onMobileNavChildClick(child.route, $event)">
+          <ion-icon [name]="child.icon" aria-hidden="true"></ion-icon>
+          <span>
+            <strong>{{ child.label }}</strong>
+            <small>{{ child.description }}</small>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <button
+      *ngFor="let link of visibleNavLinksPrimary"
+      type="button"
+      class="admin-top-nav__drawer-link"
+      [class.admin-top-nav__drawer-link--active]="isPrimaryLinkActive(link)"
+      (click)="navigate(link.route)">
+      <ion-icon [name]="link.icon" aria-hidden="true"></ion-icon>
+      <span>{{ link.label }}</span>
+    </button>
+
+    <div class="admin-top-nav__drawer-section" *ngIf="showMoreNavGroup">
+      <button
+        type="button"
+        class="admin-top-nav__drawer-section-trigger"
+        [class.admin-top-nav__drawer-section-trigger--active]="isMoreGroupActive"
+        (click)="toggleMobileMoreSection()"
+        [attr.aria-expanded]="mobileMoreExpanded">
+        <span class="admin-top-nav__drawer-section-label">
+          <ion-icon [name]="moreNavGroup.icon" aria-hidden="true"></ion-icon>
+          {{ moreNavGroup.label }}
+        </span>
+        <ion-icon
+          [name]="mobileMoreExpanded ? 'chevron-up-outline' : 'chevron-down-outline'"
+          aria-hidden="true"></ion-icon>
+      </button>
+      <div class="admin-top-nav__drawer-section-body" *ngIf="mobileMoreExpanded">
+        <button
+          *ngFor="let child of visibleMoreChildren"
+          type="button"
+          class="admin-top-nav__drawer-sublink"
+          [class.admin-top-nav__drawer-sublink--active]="isMoreChildActive(child.id)"
+          (click)="onMobileNavChildClick(child.route, $event)">
+          <ion-icon [name]="child.icon" aria-hidden="true"></ion-icon>
+          <span>
+            <strong>{{ child.label }}</strong>
+            <small>{{ child.description }}</small>
+          </span>
+        </button>
+      </div>
+    </div>
+  </nav>
+</aside>
+
+<div
+  class="admin-top-nav__logout-overlay admin-top-nav__about-overlay"
+  *ngIf="showAboutTrackIt"
+  (click)="closeAboutTrackIt()"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="admin-about-title">
+  <div class="admin-top-nav__about-dialog" (click)="$event.stopPropagation()">
+    <div class="admin-top-nav__about-header">
+      <div class="admin-top-nav__about-brand">
+        <img [src]="logoPath" alt="TrackIT logo" class="admin-top-nav__about-logo" />
+        <div>
+          <h2 id="admin-about-title" class="admin-top-nav__about-title">About TrackIT</h2>
+          <p class="admin-top-nav__about-tagline">Student organization management platform</p>
+        </div>
+      </div>
+      <button type="button" class="admin-top-nav__about-close" (click)="closeAboutTrackIt()" aria-label="Close About TrackIT">
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+
+    <div class="admin-top-nav__about-body">
+      <div class="admin-top-nav__about-meta">
+        <span class="admin-top-nav__about-badge">Version {{ aboutSystemVersion }}</span>
+        <span class="admin-top-nav__about-badge admin-top-nav__about-badge--muted">Updated {{ aboutSystemUpdated }}</span>
+      </div>
+
+      <section class="admin-top-nav__about-section">
+        <h3 class="admin-top-nav__about-section-title">What is TrackIT?</h3>
+        <p class="admin-top-nav__about-text">{{ aboutSystemOverview }}</p>
+        <p class="admin-top-nav__about-text">{{ aboutSystemPurpose }}</p>
+      </section>
+
+      <section class="admin-top-nav__about-section">
+        <h3 class="admin-top-nav__about-section-title">Core Modules</h3>
+        <div class="admin-top-nav__about-features">
+          @for (feature of aboutSystemFeatures; track feature.title) {
+            <article class="admin-top-nav__about-feature">
+              <span class="admin-top-nav__about-feature-icon">
+                <ion-icon [name]="feature.icon" aria-hidden="true"></ion-icon>
+              </span>
+              <div class="admin-top-nav__about-feature-text">
+                <strong>{{ feature.title }}</strong>
+                <p>{{ feature.description }}</p>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+
+      <section class="admin-top-nav__about-section">
+        <h3 class="admin-top-nav__about-section-title">Built For</h3>
+        <ul class="admin-top-nav__about-audience">
+          @for (audience of aboutSystemAudience; track audience.label) {
+            <li>
+              <strong>{{ audience.label }}</strong>
+              <span>{{ audience.description }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="admin-top-nav__about-section">
+        <h3 class="admin-top-nav__about-section-title">Technology Stack</h3>
+        <p class="admin-top-nav__about-text admin-top-nav__about-text--stack">
+          TrackIT is built with modern web technologies for the frontend, Node.js and Firebase for backend services,
+          and supporting libraries for maps, file handling, notifications, and development tooling.
+        </p>
+        <div class="admin-top-nav__about-stack">
+          @for (group of aboutSystemTechStack; track group.title) {
+            <article class="admin-top-nav__about-stack-group">
+              <h4 class="admin-top-nav__about-stack-title">{{ group.title }}</h4>
+              <ul class="admin-top-nav__about-stack-list">
+                @for (item of group.items; track item.name) {
+                  <li class="admin-top-nav__about-stack-item">
+                    @if (item.icon) {
+                      <img
+                        class="admin-top-nav__about-stack-icon"
+                        [src]="getTechIconUrl(item.icon)"
+                        [alt]="item.name + ' logo'"
+                        loading="lazy"
+                        width="18"
+                        height="18"
+                        (error)="onTechIconError($event)" />
+                    }
+                    <span>{{ item.name }}</span>
+                  </li>
+                }
+              </ul>
+            </article>
+          }
+        </div>
+      </section>
+
+      <section class="admin-top-nav__about-section">
+        <h3 class="admin-top-nav__about-section-title">Development Team</h3>
+        <div class="admin-top-nav__about-team">
+          @for (member of developmentTeam; track member.name) {
+            <article class="admin-top-nav__about-member">
+              <div class="admin-top-nav__about-avatar" aria-hidden="true">
+                <span class="admin-top-nav__about-avatar-fallback">{{ getMemberInitial(member.name) }}</span>
+              </div>
+              <div class="admin-top-nav__about-member-text">
+                <span class="admin-top-nav__about-role">{{ member.role }}</span>
+                <strong class="admin-top-nav__about-name">{{ member.name }}</strong>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+
+      <section class="admin-top-nav__about-section">
+        <h3 class="admin-top-nav__about-section-title">Project Adviser</h3>
+        <article class="admin-top-nav__about-adviser">
+          <div class="admin-top-nav__about-avatar admin-top-nav__about-avatar--adviser" aria-hidden="true">
+            <span class="admin-top-nav__about-avatar-fallback">{{ getMemberInitial(projectAdviser.name) }}</span>
+          </div>
+          <div class="admin-top-nav__about-member-text">
+            <span class="admin-top-nav__about-role">{{ projectAdviser.role }}</span>
+            <strong class="admin-top-nav__about-name">{{ projectAdviser.name }}</strong>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <div class="admin-top-nav__about-actions">
+      <button type="button" class="admin-top-nav__logout-btn admin-top-nav__logout-btn--confirm" (click)="closeAboutTrackIt()">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+
+<div
+  class="admin-top-nav__logout-overlay"
+  *ngIf="showModuleDisabledNotice"
+  (click)="closeModuleDisabledNotice()"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="admin-module-disabled-title">
+  <div class="admin-top-nav__logout-dialog" (click)="$event.stopPropagation()">
+    <h2 id="admin-module-disabled-title" class="admin-top-nav__logout-title">Under development</h2>
+    <p class="admin-top-nav__logout-text">{{ moduleDisabledMessage }}</p>
+    <div class="admin-top-nav__logout-actions">
+      <button
+        type="button"
+        class="admin-top-nav__logout-btn admin-top-nav__logout-btn--confirm"
+        (click)="closeModuleDisabledNotice()">
+        OK
+      </button>
+    </div>
+  </div>
+</div>
+
+<div
+  class="admin-top-nav__logout-overlay"
+  *ngIf="showLogoutConfirm"
+  (click)="closeLogoutConfirm()"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="admin-logout-title">
+  <div class="admin-top-nav__logout-dialog" (click)="$event.stopPropagation()">
+    <h2 id="admin-logout-title" class="admin-top-nav__logout-title">Log out?</h2>
+    <p class="admin-top-nav__logout-text">You will be returned to the login screen.</p>
+    <div class="admin-top-nav__logout-actions">
+      <button type="button" class="admin-top-nav__logout-btn admin-top-nav__logout-btn--cancel" (click)="closeLogoutConfirm()">
+        Cancel
+      </button>
+      <button type="button" class="admin-top-nav__logout-btn admin-top-nav__logout-btn--confirm" (click)="confirmLogout()">
+        Logout
+      </button>
+    </div>
+  </div>
+</div>

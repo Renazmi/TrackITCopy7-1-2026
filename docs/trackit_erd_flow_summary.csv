@@ -1,0 +1,12 @@
+Source,Target,Relationship,Notes
+Organization,Officer,1 : N,Organizations have many officers; Officer.organizationId
+Officer,Event,M : N,Officers assigned to events via Event.assignedOfficerIds
+Officer,Report,1 : N,Officers submit reports; Report.officerId
+Officer,OfficerAttendanceRecord,1 : N,Officer time-in/out per event
+Event,OfficerAttendanceRecord,1 : N,Event has many officer attendance records
+Event,AttendeeAttendanceRecord,1 : N,Event has many attendee (student) scan records
+Event,Report,0..1 : N,Reports can optionally link to an event
+Section,RosterStudent,1 : N,Sections have roster students (by section code)
+ChatParticipant,ChatMessage,1 : N,Messages sent by admin (id=0) or officers
+ChatMessage,ChatParticipant,M : N,Messages can @mention multiple participants
+Admin/CoAdmin,AuditEntry,1 : N,Admin actions logged (user string in AuditEntry)

@@ -1,0 +1,161 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-dashboard">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="dashboard"></app-admin-top-nav>
+
+      <main class="admin-shell__body dashboard-main">
+        <header class="dash-header">
+          <div class="dash-header__text">
+            <h1 class="dash-header__title">Dashboard</h1>
+            <p class="dash-header__subtitle">Student organization oversight — events, officers, attendance, and campus reports.</p>
+          </div>
+          <div class="dash-header__date">
+            <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+            <span>{{ todayLabel }}</span>
+          </div>
+        </header>
+
+        @if (access.isAdmin()) {
+          <app-organization-officers-panel id="organization-officers"></app-organization-officers-panel>
+        }
+
+        <section class="dash-metrics" aria-label="School overview">
+          <article class="metric-card metric-card--officers" (click)="goToOfficers()">
+            <div class="metric-card__icon"><ion-icon name="people-outline"></ion-icon></div>
+            <div class="metric-card__body">
+              <p class="metric-card__value">{{ totalOfficers }}</p>
+              <p class="metric-card__label">Org officers</p>
+            </div>
+          </article>
+          <article class="metric-card metric-card--events" (click)="goToEvents()">
+            <div class="metric-card__icon"><ion-icon name="calendar-number-outline"></ion-icon></div>
+            <div class="metric-card__body">
+              <p class="metric-card__value">{{ eventsTodayCount }}</p>
+              <p class="metric-card__label">Events today</p>
+            </div>
+          </article>
+          @if (access.canAccessModule('attendance')) {
+            <article class="metric-card metric-card--live" (click)="goToAttendance()">
+              <div class="metric-card__icon"><ion-icon name="checkmark-circle-outline"></ion-icon></div>
+              <div class="metric-card__body">
+                <p class="metric-card__value">{{ currentEventsCount }}</p>
+                <p class="metric-card__label">Live sessions</p>
+              </div>
+            </article>
+            <article class="metric-card metric-card--attendance" (click)="goToAttendance()">
+              <div class="metric-card__icon"><ion-icon name="clipboard-outline"></ion-icon></div>
+              <div class="metric-card__body">
+                <p class="metric-card__value">{{ checkInsToday }}</p>
+                <p class="metric-card__label">Check-ins today</p>
+              </div>
+            </article>
+          }
+          <article class="metric-card metric-card--orgs" (click)="goToOfficers()">
+            <div class="metric-card__icon"><ion-icon name="ribbon-outline"></ion-icon></div>
+            <div class="metric-card__body">
+              <p class="metric-card__value">{{ organizationsCount }}</p>
+              <p class="metric-card__label">Organizations</p>
+            </div>
+          </article>
+          <article class="metric-card metric-card--reports" (click)="goToReports()">
+            <div class="metric-card__icon"><ion-icon name="document-attach-outline"></ion-icon></div>
+            <div class="metric-card__body">
+              <p class="metric-card__value">{{ totalReports }}</p>
+              <p class="metric-card__label">Reports filed</p>
+            </div>
+          </article>
+        </section>
+
+        <div class="dash-panels">
+          <section class="dashboard-panel dashboard-panel--events">
+            <div class="panel-header">
+              <h2><ion-icon name="calendar-outline"></ion-icon> Campus events</h2>
+              <button type="button" class="panel-link" (click)="goToEvents()">View all <ion-icon name="arrow-forward-outline"></ion-icon></button>
+            </div>
+            <div class="panel-body">
+              @if (upcomingEvents.length === 0) {
+                <p class="panel-empty">No scheduled events. <a (click)="goToEvents()">Schedule one</a></p>
+              } @else {
+                <ul class="event-list">
+                  @for (ev of upcomingEvents; track ev.id) {
+                    <li class="event-item">
+                      <span class="event-item__date">{{ formatEventShortDate(ev.whenDate) }}</span>
+                      <div class="event-item__main">
+                        <span class="event-title">{{ ev.title }}</span>
+                        <span class="event-meta">{{ formatEventTime(ev.whenTime) }}</span>
+                      </div>
+                      @if (ev.status === 'current') {
+                        <span class="event-badge event-badge--current">Ongoing</span>
+                      } @else if (ev.status === 'previous') {
+                        <span class="event-badge event-badge--ended">Ended</span>
+                      } @else {
+                        <span class="event-badge event-badge--upcoming">Upcoming</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </section>
+
+          <section class="dashboard-panel dashboard-panel--campus">
+            <div class="panel-header">
+              <h2><ion-icon name="school-outline"></ion-icon> Campus snapshot</h2>
+            </div>
+            <div class="panel-body panel-body--campus">
+              <ul class="campus-stats">
+                <li class="campus-stat">
+                  <span class="campus-stat__label">Registered organizations</span>
+                  <span class="campus-stat__value">{{ organizationsCount }}</span>
+                </li>
+                <li class="campus-stat">
+                  <span class="campus-stat__label">Active org officers</span>
+                  <span class="campus-stat__value">{{ totalOfficers }}</span>
+                </li>
+                <li class="campus-stat">
+                  <span class="campus-stat__label">Student check-ins today</span>
+                  <span class="campus-stat__value">{{ checkInsToday }}</span>
+                </li>
+                <li class="campus-stat">
+                  <span class="campus-stat__label">Messages on record</span>
+                  <span class="campus-stat__value">{{ recentMessagesCount }}</span>
+                </li>
+              </ul>
+              @if (eventsToday.length > 0) {
+                <div class="campus-today">
+                  <p class="campus-today__heading">Today's schedule</p>
+                  <ul class="campus-today__list">
+                    @for (ev of eventsToday; track ev.id) {
+                      <li>{{ ev.title }}@if (ev.whenTime) { · {{ formatEventTime(ev.whenTime) }} }</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          </section>
+
+          <section class="dashboard-panel dashboard-panel--reports">
+            <div class="panel-header">
+              <h2><ion-icon name="document-text-outline"></ion-icon> Recent reports</h2>
+              <button type="button" class="panel-link" (click)="goToReports()">View all <ion-icon name="arrow-forward-outline"></ion-icon></button>
+            </div>
+            <div class="panel-body">
+              @if (recentReports.length === 0) {
+                <p class="panel-empty">No reports yet. <a (click)="goToReports()">Go to Reports</a></p>
+              } @else {
+                <ul class="report-list">
+                  @for (r of recentReports; track r.id) {
+                    <li class="report-item">
+                      <span class="report-title">{{ r.title }}</span>
+                      <span class="report-meta">{{ r.officerName }} · {{ formatReportDate(r.createdAt) }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</ion-content>

@@ -1,0 +1,99 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-activity-log-page">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="activity-log"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon name="list-outline" class="header-icon" aria-hidden="true"></ion-icon>
+              Activity log
+            </h1>
+            <p>Track changes across officers, events, reports, settings, accounts, and organizations.</p>
+          </div>
+          <button type="button" class="audit-reset-btn" (click)="openResetAuditConfirm()" title="Clear all activity entries">
+            <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+            <span>Clear log</span>
+          </button>
+        </header>
+
+        <section class="page-content">
+          <div class="activity-log-summary">
+            <div class="activity-log-stat">
+              <span class="activity-log-stat__value">{{ totalEntries }}</span>
+              <span class="activity-log-stat__label">Total entries</span>
+            </div>
+            <div class="activity-log-stat">
+              <span class="activity-log-stat__value">{{ auditEntries.length }}</span>
+              <span class="activity-log-stat__label">Showing</span>
+            </div>
+          </div>
+
+          <section class="audit-section activity-log-panel">
+            <div class="activity-log-toolbar">
+              <label class="activity-log-search">
+                <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                <input
+                  type="search"
+                  [(ngModel)]="searchQuery"
+                  name="activityLogSearch"
+                  placeholder="Search by user, action, or details..." />
+              </label>
+            </div>
+
+            <div class="audit-table">
+              <div class="audit-row audit-row--head">
+                <span class="audit-col audit-col--datetime">Date & time</span>
+                <span class="audit-col audit-col--user">User</span>
+                <span class="audit-col audit-col--action">Action</span>
+                <span class="audit-col audit-col--details">Details</span>
+              </div>
+              <div class="audit-table__body">
+                @if (auditEntries.length === 0) {
+                  <div class="audit-row audit-row--empty">
+                    <span class="audit-col">
+                      @if (searchQuery.trim()) {
+                        No entries match your search.
+                      } @else {
+                        No activity recorded yet. Actions in other modules will appear here.
+                      }
+                    </span>
+                  </div>
+                } @else {
+                  @for (entry of auditEntries; track entry.id) {
+                    <div class="audit-row">
+                      <span class="audit-col audit-col--datetime">
+                        <span class="audit-date">{{ auditTrail.formatDatePart(entry.timestamp) }}</span>
+                        <span class="audit-time">{{ auditTrail.formatTimePart(entry.timestamp) }}</span>
+                      </span>
+                      <span class="audit-col audit-col--user">{{ entry.user }}</span>
+                      <span class="audit-col audit-col--action">{{ entry.action }}</span>
+                      <span class="audit-col audit-col--details">{{ entry.details }}</span>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="logout-confirm-overlay" *ngIf="showResetAuditConfirm" (click)="closeResetAuditConfirm()">
+    <div class="logout-confirm-dialog" (click)="$event.stopPropagation()">
+      <div class="logout-confirm-header">
+        <ion-icon name="trash-outline" class="logout-icon"></ion-icon>
+        <h3>Clear activity log</h3>
+      </div>
+      <div class="logout-confirm-body">
+        <p>Are you sure you want to clear all activity entries? This cannot be undone.</p>
+      </div>
+      <div class="logout-confirm-actions">
+        <button type="button" class="logout-btn logout-btn--cancel" (click)="closeResetAuditConfirm()">Cancel</button>
+        <button type="button" class="logout-btn logout-btn--confirm" (click)="confirmResetAudit()">Clear log</button>
+      </div>
+    </div>
+  </div>
+</ion-content>

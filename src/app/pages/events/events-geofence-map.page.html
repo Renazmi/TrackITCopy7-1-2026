@@ -1,0 +1,51 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="geofence-map-page">
+  <div class="geofence-map-page__shell">
+    <header class="geofence-map-page__bar">
+      <button type="button" class="geofence-map-page__back" (click)="goBack()">
+        <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+        Back
+      </button>
+      <div class="geofence-map-page__titles">
+        <h1>Set event location</h1>
+        <p>Click the map to place the pin. Drag the pin to adjust.</p>
+      </div>
+      <button type="button" class="geofence-map-page__save" (click)="saveAndReturn()">Save location</button>
+    </header>
+
+    <div class="geofence-map-page__tools">
+      <label>
+        Radius: <strong>{{ radiusMeters }} m</strong>
+        <input
+          type="range"
+          [min]="minRadius"
+          [max]="maxRadius"
+          step="5"
+          [ngModel]="radiusMeters"
+          (ngModelChange)="onRadiusInput($event)" />
+      </label>
+      <button type="button" class="geofence-map-page__locate" (click)="useMyLocation()" [disabled]="locating">
+        <ion-icon name="locate-outline" aria-hidden="true"></ion-icon>
+        {{ locating ? 'Locating…' : 'My location' }}
+      </button>
+    </div>
+
+    @if (latitude != null && longitude != null) {
+      <p class="geofence-map-page__coords">
+        Pin: {{ latitude | number: '1.5-5' }}, {{ longitude | number: '1.5-5' }}
+      </p>
+    }
+
+    <div class="geofence-map-page__map-wrap">
+      <div #mapHost class="geofence-map-page__map-host"></div>
+      @if (mapLoading) {
+        <div class="geofence-map-page__loading">Loading OpenStreetMap…</div>
+      }
+    </div>
+
+    @if (mapError) {
+      <p class="geofence-map-page__error" role="alert">{{ mapError }}</p>
+    }
+
+    <p class="geofence-map-page__note">Map data &copy; OpenStreetMap contributors (free)</p>
+  </div>
+</ion-content>

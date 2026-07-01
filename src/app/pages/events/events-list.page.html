@@ -1,0 +1,385 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-events-list">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="events-list"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon name="calendar-outline" class="header-icon"></ion-icon>
+              View events
+            </h1>
+            <p>{{ pageSubtitle }}</p>
+          </div>
+        </header>
+
+        <section class="page-content">
+          <div class="events-layout">
+            <div class="view-section">
+              <h2 class="section-title">Event list</h2>
+              <div class="event-tabs">
+                <button type="button" class="event-tab" [class.event-tab--active]="eventFilter === 'upcoming'" (click)="setEventFilter('upcoming')">Upcoming</button>
+                <button type="button" class="event-tab" [class.event-tab--active]="eventFilter === 'current'" (click)="setEventFilter('current')">Current</button>
+                <button type="button" class="event-tab" [class.event-tab--active]="eventFilter === 'previous'" (click)="setEventFilter('previous')">Previous</button>
+              </div>
+              @if (canManageEvents) {
+                <div class="event-filters">
+                  <div class="filter-row">
+                    <label for="filter-name" class="filter-label">Filter by name</label>
+                    <input id="filter-name" type="text" class="filter-input" [(ngModel)]="searchByName" name="searchByName" placeholder="Search event name..." />
+                  </div>
+                  <div class="filter-row">
+                    <label for="filter-date" class="filter-label">Date</label>
+                    <input id="filter-date" type="date" class="filter-input filter-input--date" [(ngModel)]="filterDate" name="filterDate" />
+                  </div>
+                  <div class="filter-row filter-row--period">
+                    <span class="filter-label">View</span>
+                    <div class="period-tabs">
+                      <button type="button" class="period-tab" [class.period-tab--active]="viewPeriod === 'all'" (click)="setViewPeriod('all')">All</button>
+                      <button type="button" class="period-tab" [class.period-tab--active]="viewPeriod === 'daily'" (click)="setViewPeriod('daily')">Daily</button>
+                      <button type="button" class="period-tab" [class.period-tab--active]="viewPeriod === 'weekly'" (click)="setViewPeriod('weekly')">Weekly</button>
+                      <button type="button" class="period-tab" [class.period-tab--active]="viewPeriod === 'monthly'" (click)="setViewPeriod('monthly')">Monthly</button>
+                      <button type="button" class="period-tab" [class.period-tab--active]="viewPeriod === 'yearly'" (click)="setViewPeriod('yearly')">Yearly</button>
+                    </div>
+                  </div>
+                </div>
+              }
+              <div class="event-list">
+                @for (event of getFilteredEvents(); track event.id) {
+                  <article class="event-card" [class.event-card--cancelled]="event.cancelled">
+                    @if (event.cancelled) {
+                      <span class="event-badge event-badge--cancelled">Cancelled</span>
+                    }
+                    <div class="event-card-body">
+                      @if (event.imageUrl) {
+                        <div class="event-card-image-wrap">
+                          <img [src]="event.imageUrl" alt="" class="event-card-image" />
+                        </div>
+                      }
+                      <div class="event-card-details">
+                        <h3 class="event-card-title">{{ event.title }}</h3>
+                        @if (event.description) {
+                          <p class="event-card-description">{{ event.description }}</p>
+                        }
+                        <div class="event-card-meta">
+                          <span class="meta-item">
+                            <ion-icon name="time-outline"></ion-icon>
+                            {{ event.whenDate }} {{ event.whenTime }}
+                          </span>
+                          <span class="meta-item">
+                            <ion-icon name="location-outline"></ion-icon>
+                            {{ event.where }}
+                          </span>
+                        </div>
+                        @if (canManageEvents) {
+                          <div class="event-card-stats">
+                            <span class="stat">
+                              <ion-icon name="person-outline"></ion-icon>
+                              Officers assigned: {{ getAssignedOfficersCount(event) }}
+                            </span>
+                            <span class="stat">Officers timed in: {{ event.officersTimedIn }}</span>
+                            <span class="stat">Officers timed out: {{ event.officersTimedOut }}</span>
+                          </div>
+                        } @else if (canRecordAttendance) {
+                          <div class="event-card-stats event-card-stats--personal">
+                            @if (getMyTimedInLabel(event); as timedIn) {
+                              <span class="stat stat--ok">Timed in: {{ timedIn }}</span>
+                            } @else {
+                              <span class="stat">Not timed in yet</span>
+                            }
+                            @if (getMyTimedOutLabel(event); as timedOut) {
+                              <span class="stat stat--ok">Timed out: {{ timedOut }}</span>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                    @if (canManageEvents) {
+                      <div class="event-card-actions">
+                        <button type="button" class="card-action card-action--qr" (click)="openQrForEvent(event)" [disabled]="event.cancelled" title="QR code">
+                          <ion-icon name="qr-code-outline"></ion-icon>
+                          <span>QR code</span>
+                        </button>
+                        <button type="button" class="card-action card-action--edit" (click)="editEvent(event)" [disabled]="event.cancelled">
+                          <ion-icon name="create-outline"></ion-icon>
+                          <span>Edit</span>
+                        </button>
+                        <button type="button" class="card-action card-action--reschedule" (click)="openReschedule(event)" [disabled]="event.cancelled">
+                          <ion-icon name="calendar-outline"></ion-icon>
+                          <span>Reschedule</span>
+                        </button>
+                        <button type="button" class="card-action card-action--cancel-event" (click)="openCancelConfirm(event)" [disabled]="event.cancelled">
+                          <ion-icon name="close-circle-outline"></ion-icon>
+                          <span>Cancel</span>
+                        </button>
+                        <button type="button" class="card-action card-action--delete" (click)="openDeleteConfirm(event.id)" title="Delete event">
+                          <ion-icon name="trash-outline"></ion-icon>
+                        </button>
+                      </div>
+                    } @else if (canRecordAttendance) {
+                      <div class="event-card-actions event-card-actions--attendance">
+                        @if (attendanceFeedbackEventId === event.id && attendanceFeedback) {
+                          <p
+                            class="attendance-feedback"
+                            [class.attendance-feedback--error]="attendanceFeedbackIsError"
+                            role="status">
+                            {{ attendanceFeedback }}
+                          </p>
+                        }
+                        <button
+                          type="button"
+                          class="attendance-btn attendance-btn--in"
+                          (click)="recordTimeIn(event)"
+                          [disabled]="!canTimeIn(event) || attendanceBusyEventId === event.id">
+                          <ion-icon name="log-in-outline"></ion-icon>
+                          <span>Time in</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="attendance-btn attendance-btn--out"
+                          (click)="recordTimeOut(event)"
+                          [disabled]="!canTimeOut(event) || attendanceBusyEventId === event.id">
+                          <ion-icon name="log-out-outline"></ion-icon>
+                          <span>Time out</span>
+                        </button>
+                      </div>
+                    }
+                  </article>
+                }
+                @if (getFilteredEvents().length === 0) {
+                  <p class="no-events">No {{ eventFilter }} events.</p>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-overlay qr-modal-overlay" *ngIf="qrModalEvent !== null" (click)="closeQrModal()">
+    <div class="modal-dialog qr-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="qr-code-outline" class="modal-icon"></ion-icon>
+        <h3>QR code for officers</h3>
+      </div>
+      <div class="modal-body qr-modal-body">
+        <p class="qr-modal-event-title" *ngIf="qrModalEvent">{{ qrModalEvent.title }}</p>
+        <div *ngIf="qrExpired" class="qr-expired-block">
+          <p class="qr-expired-text">This event has ended. The QR code is no longer valid.</p>
+        </div>
+        <ng-container *ngIf="!qrExpired">
+          <p class="qr-modal-hint">Officers can scan this QR to time in and time out at the event.</p>
+          <div class="qr-code-wrap">
+            <img *ngIf="qrCodeDataUrl" [src]="qrCodeDataUrl" alt="Event QR code" class="qr-code-image" />
+            <div *ngIf="!qrCodeDataUrl" class="qr-code-loading">Generating…</div>
+          </div>
+          <div class="qr-modal-share-actions">
+            <button type="button" class="modal-btn modal-btn--cancel" (click)="downloadQr()" [disabled]="!qrCodeDataUrl">
+              <ion-icon name="download-outline"></ion-icon>
+              Download
+            </button>
+            <button type="button" class="modal-btn modal-btn--confirm" (click)="shareQr()" [disabled]="!qrCodeDataUrl">
+              <ion-icon name="share-outline"></ion-icon>
+              Share
+            </button>
+          </div>
+        </ng-container>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeQrModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="deleteConfirmEventId !== null" (click)="closeDeleteConfirm()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="trash-outline" class="modal-icon"></ion-icon>
+        <h3>Delete event</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to delete this event? This cannot be undone.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeDeleteConfirm()">Cancel</button>
+        <button type="button" class="modal-btn modal-btn--delete" (click)="confirmDeleteEvent()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="cancelConfirmEventId !== null" (click)="closeCancelConfirm()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="close-circle-outline" class="modal-icon"></ion-icon>
+        <h3>Cancel event</h3>
+      </div>
+      <div class="modal-body">
+        <p>Mark this event as cancelled? It will move to Previous events.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeCancelConfirm()">Keep event</button>
+        <button type="button" class="modal-btn modal-btn--delete" (click)="confirmCancelEvent()">Yes, cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="rescheduleEventId !== null" (click)="closeReschedule()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon name="calendar-outline" class="modal-icon"></ion-icon>
+        <h3>Reschedule event</h3>
+      </div>
+      <div class="modal-body">
+        <div class="reschedule-fields">
+          <div class="form-row">
+            <label for="reschedule-date">New date</label>
+            <input id="reschedule-date" type="date" [(ngModel)]="rescheduleDate" name="rescheduleDate" />
+          </div>
+          <div class="form-row">
+            <label for="reschedule-time">New time</label>
+            <input id="reschedule-time" type="time" [(ngModel)]="rescheduleTime" name="rescheduleTime" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeReschedule()">Cancel</button>
+        <button type="button" class="modal-btn modal-btn--confirm" (click)="requestRescheduleConfirm()">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay attendance-checkin-overlay" *ngIf="attendanceModal" (click)="closeAttendanceModal()">
+    <div class="modal-dialog attendance-checkin-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <ion-icon
+          [name]="attendanceModal.mode === 'time-in' ? 'log-in-outline' : 'log-out-outline'"
+          class="modal-icon"></ion-icon>
+        <div>
+          <h3>{{ attendanceModalTitle }}</h3>
+          <p class="attendance-checkin-subtitle">{{ attendanceModalStepLabel }}</p>
+        </div>
+      </div>
+
+      <div class="modal-body attendance-checkin-body">
+        <p class="attendance-checkin-event">{{ attendanceModal.event.title }}</p>
+
+        @if (attendanceModalError) {
+          <p class="attendance-checkin-error" role="alert">{{ attendanceModalError }}</p>
+        }
+
+        @if (attendanceModal.step === 'qr') {
+          <p class="attendance-checkin-hint">
+            Point your camera at the event QR code posted at the venue.
+            @if (attendanceQrRequiresLocation) {
+              Your location must be inside the event area to verify the code.
+            }
+          </p>
+          <div id="attendance-qr-reader" class="attendance-qr-reader" [class.attendance-qr-reader--hidden]="!qrScannerActive && !qrScannerBusy"></div>
+          @if (qrScannerBusy) {
+            <p class="attendance-checkin-loading">Starting camera…</p>
+          }
+          @if (attendanceQrVerified) {
+            <p class="attendance-checkin-success">
+              <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+              QR code verified
+            </p>
+          }
+
+          <div class="attendance-manual-qr">
+            <label for="manual-qr-code">Or enter QR code manually</label>
+            @if (attendanceQrRequiresLocation) {
+              <p class="attendance-manual-qr__hint">
+                We will verify the code matches this event and that your device is inside the event area.
+              </p>
+            } @else {
+              <p class="attendance-manual-qr__hint">We will verify the code matches this event.</p>
+            }
+            <div class="attendance-manual-qr__row">
+              <input
+                id="manual-qr-code"
+                type="text"
+                [(ngModel)]="attendanceManualQr"
+                name="attendanceManualQr"
+                placeholder="TRACKIT-EVENT-4"
+                [disabled]="manualQrVerifying" />
+              <button
+                type="button"
+                class="modal-btn modal-btn--confirm"
+                (click)="submitManualQr()"
+                [disabled]="manualQrVerifying || !attendanceManualQr.trim()">
+                {{ manualQrVerifying ? 'Verifying…' : 'Verify' }}
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (attendanceModal.step === 'selfie') {
+          <p class="attendance-checkin-hint">
+            @if (attendanceModal.mode === 'time-in') {
+              QR verified. Take a clear selfie to complete time in.
+            } @else {
+              Take a clear selfie to complete time out.
+            }
+          </p>
+
+          <input
+            #attendanceSelfieInput
+            type="file"
+            accept="image/*"
+            capture="user"
+            hidden
+            (change)="onSelfieSelected($event)" />
+
+          <div class="selfie-panel">
+            @if (attendanceSelfiePreview) {
+              <img [src]="attendanceSelfiePreview" alt="Verification selfie" class="selfie-panel__preview" />
+            } @else {
+              <div class="selfie-panel__placeholder">
+                <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                <p>Selfie required for attendance verification</p>
+              </div>
+            }
+
+            <button type="button" class="attendance-selfie-btn" (click)="openSelfieCapture()">
+              <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+              {{ attendanceSelfiePreview ? 'Retake selfie' : 'Take selfie' }}
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="modal-actions attendance-checkin-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeAttendanceModal()">Cancel</button>
+        @if (attendanceModal.step === 'selfie' && attendanceModal.mode === 'time-in') {
+          <button type="button" class="modal-btn modal-btn--cancel" (click)="backToQrStep()">Back to QR</button>
+        }
+        @if (attendanceModal.step === 'selfie') {
+          <button
+            type="button"
+            class="modal-btn modal-btn--confirm"
+            [disabled]="!attendanceSelfiePreview || attendanceBusyEventId === attendanceModal.event.id"
+            (click)="confirmAttendance()">
+            {{ attendanceModal.mode === 'time-in' ? 'Confirm time in' : 'Confirm time out' }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" *ngIf="actionConfirm" (click)="closeActionConfirm()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ actionConfirm.title }}</h3>
+      </div>
+      <div class="modal-body">
+        <p>{{ actionConfirm.message }}</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn modal-btn--cancel" (click)="closeActionConfirm()">Cancel</button>
+        <button type="button" class="modal-btn modal-btn--confirm" (click)="runActionConfirm()">{{ actionConfirm.confirmLabel }}</button>
+      </div>
+    </div>
+  </div>
+</ion-content>

@@ -1,0 +1,133 @@
+<div class="event-geofence">
+  <p class="event-geofence__hint">
+    Require time in / time out within the event area. Choose how to set the boundary.
+  </p>
+
+  <div class="event-geofence__mode-btns" role="group" aria-label="Location mode">
+    <button
+      type="button"
+      class="event-geofence__mode-btn event-geofence__mode-btn--manual"
+      [class.event-geofence__mode-btn--active]="isManualModeSelected"
+      (click)="selectManualMode()">
+      <ion-icon name="map-outline" aria-hidden="true"></ion-icon>
+      Manual location picker
+    </button>
+    <button
+      type="button"
+      class="event-geofence__mode-btn event-geofence__mode-btn--dct"
+      [class.event-geofence__mode-btn--active]="isDctModeSelected"
+      (click)="selectDctMode()">
+      <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+      Use Default Location - DCT
+    </button>
+  </div>
+
+  @if (isManualModeSelected) {
+    <div class="event-geofence__controls">
+      <label class="event-geofence__search-label" for="geofence-search">Search place</label>
+      <div class="event-geofence__search-row">
+        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+        <input
+          id="geofence-search"
+          type="text"
+          [(ngModel)]="searchQuery"
+          (keydown)="onSearchKeydown($event)"
+          placeholder="Search campus, hall, or address"
+          autocomplete="off"
+          name="geofenceSearch" />
+        <button type="button" class="event-geofence__search-btn" (click)="searchPlace()" [disabled]="searching">
+          {{ searching ? 'Searching…' : 'Search' }}
+        </button>
+        <button type="button" class="event-geofence__locate-btn" (click)="useMyLocation()" [disabled]="locating">
+          <ion-icon name="locate-outline" aria-hidden="true"></ion-icon>
+          {{ locating ? 'Locating…' : 'My location' }}
+        </button>
+      </div>
+
+      @if (searchResults.length > 0) {
+        <ul class="event-geofence__results" role="listbox" aria-label="Search results">
+          @for (result of searchResults; track result.place_id) {
+            <li>
+              <button type="button" class="event-geofence__result" (click)="selectSearchResult(result)">
+                {{ result.display_name }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="event-geofence__radius">
+        <label for="geofence-radius">Allowed radius: <strong>{{ radiusMeters }} m</strong></label>
+        <input
+          id="geofence-radius"
+          type="range"
+          [min]="minRadius"
+          [max]="maxRadius"
+          step="5"
+          [ngModel]="radiusMeters"
+          (ngModelChange)="onRadiusInput($event)"
+          name="geofenceRadius" />
+        <div class="event-geofence__radius-labels">
+          <span>{{ minRadius }} m</span>
+          <span>{{ maxRadius }} m</span>
+        </div>
+      </div>
+
+      <button type="button" class="event-geofence__open-map-btn" (click)="openMapPicker()">
+        <ion-icon name="map-outline" aria-hidden="true"></ion-icon>
+        Open full-screen map picker
+      </button>
+
+      @if (placeName) {
+        <p class="event-geofence__place" role="status">
+          <ion-icon name="map-outline" aria-hidden="true"></ion-icon>
+          {{ placeName }}
+        </p>
+      }
+
+      @if (latitude != null && longitude != null) {
+        <p class="event-geofence__coords">
+          Pin: {{ latitude | number: '1.5-5' }}, {{ longitude | number: '1.5-5' }}
+        </p>
+      } @else {
+        <p class="event-geofence__coords event-geofence__coords--muted">
+          Search for a place, use your location, or open the map picker.
+        </p>
+      }
+    </div>
+  }
+
+  @if (isDctModeSelected) {
+    <div class="event-geofence__controls">
+      @if (placeName) {
+        <p class="event-geofence__place" role="status">
+          <ion-icon name="map-outline" aria-hidden="true"></ion-icon>
+          {{ placeName }}
+        </p>
+      }
+
+      @if (latitude != null && longitude != null) {
+        <p class="event-geofence__coords">
+          DCT boundary center: {{ latitude | number: '1.5-5' }}, {{ longitude | number: '1.5-5' }}
+        </p>
+      }
+    </div>
+  }
+
+  @if (enabled && showMapPreview) {
+    <div class="event-geofence__preview-wrap">
+      <div
+        #previewMapHost
+        class="event-geofence__preview"
+        role="img"
+        [attr.aria-label]="isDctModeSelected ? 'Map preview of DCT campus boundary' : 'Map preview with allowed radius'"></div>
+      @if (previewLoading) {
+        <div class="event-geofence__preview-loading">Loading map…</div>
+      }
+    </div>
+  }
+
+  @if (mapError) {
+    <p class="event-geofence__error" role="alert">{{ mapError }}</p>
+  }
+</div>

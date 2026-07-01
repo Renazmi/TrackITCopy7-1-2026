@@ -1,0 +1,47 @@
+<footer class="auth-legal" [class.auth-legal--light]="variant === 'light'">
+  @if (showConsent) {
+    <p class="auth-legal__consent">{{ consentText }}</p>
+  }
+
+  <p class="auth-legal__copy">&copy; {{ currentYear }} TrackIT. All rights reserved.</p>
+
+  <nav class="auth-legal__links" aria-label="Legal and privacy">
+    <button type="button" class="auth-legal__link" (click)="openDocument('terms', $event)">Terms of Use</button>
+    <span class="auth-legal__sep" aria-hidden="true">·</span>
+    <button type="button" class="auth-legal__link" (click)="openDocument('privacy', $event)">Privacy Policy</button>
+    <span class="auth-legal__sep" aria-hidden="true">·</span>
+    <button type="button" class="auth-legal__link" (click)="openDocument('data-privacy', $event)">Data Privacy Notice</button>
+  </nav>
+</footer>
+
+@if (activeDocument) {
+  <div class="auth-legal-modal" (click)="closeDocument()" role="presentation">
+    <div
+      class="auth-legal-modal__panel"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="'legal-doc-title-' + activeDocument.id"
+      (click)="$event.stopPropagation()">
+      <header class="auth-legal-modal__header">
+        <div>
+          <h2 [id]="'legal-doc-title-' + activeDocument.id">{{ activeDocument.title }}</h2>
+          <p class="auth-legal-modal__updated">Last updated: {{ activeDocument.updated }}</p>
+        </div>
+        <button type="button" class="auth-legal-modal__close" (click)="closeDocument()" aria-label="Close">
+          <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+        </button>
+      </header>
+      <div class="auth-legal-modal__body">
+        @for (section of activeDocument.sections; track section.heading) {
+          <section class="auth-legal-modal__section">
+            <h3>{{ section.heading }}</h3>
+            <p>{{ section.body }}</p>
+          </section>
+        }
+      </div>
+      <footer class="auth-legal-modal__footer">
+        <button type="button" class="auth-legal-modal__done" (click)="closeDocument()">Close</button>
+      </footer>
+    </div>
+  </div>
+}

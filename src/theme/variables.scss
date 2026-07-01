@@ -1,2 +1,52 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// TrackIT Light Theme — Ionic variables
+:root {
+  --ion-color-primary: #e53935;
+  --ion-color-primary-rgb: 229, 57, 53;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #c62828;
+  --ion-color-primary-tint: #ef5350;
+
+  --ion-color-secondary: #0f172a;
+  --ion-color-secondary-rgb: 15, 23, 42;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+
+  --ion-color-tertiary: #64748b;
+  --ion-color-tertiary-rgb: 100, 116, 139;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+
+  --ion-color-light: #f8fafc;
+  --ion-color-light-rgb: 248, 250, 252;
+  --ion-color-dark: #0f172a;
+  --ion-color-dark-rgb: 15, 23, 42;
+
+  --ion-background-color: #f8fafc;
+  --ion-text-color: #111827;
+
+  --ion-toolbar-background: #ffffff;
+  --ion-toolbar-color: #111827;
+  --ion-item-background: #ffffff;
+  --ion-item-color: #111827;
+}
+
+[data-theme='dark'] {
+  --ion-color-primary: #ef5350;
+  --ion-color-primary-shade: #e53935;
+  --ion-color-primary-tint: #ff6b68;
+
+  --ion-color-secondary: #f1f5f9;
+  --ion-color-tertiary: #94a3b8;
+
+  --ion-color-light: #1c2533;
+  --ion-color-dark: #f1f5f9;
+
+  --ion-background-color: #0b0f14;
+  --ion-text-color: #f1f5f9;
+
+  --ion-toolbar-background: #151c27;
+  --ion-toolbar-color: #f1f5f9;
+  --ion-item-background: #151c27;
+  --ion-item-color: #f1f5f9;
+}

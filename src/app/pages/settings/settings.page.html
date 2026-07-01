@@ -1,0 +1,814 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-settings-page">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="settings"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon name="settings-outline" class="header-icon" aria-hidden="true"></ion-icon>
+              Account settings
+            </h1>
+            @if (isStudentView) {
+              <p>Update your profile and password. Your Student ID is fixed and used to sign in.</p>
+            } @else if (isOfficerView) {
+              <p>Update your profile and password. Your login email is fixed and used to sign in.</p>
+            } @else {
+              <p>Manage profile, contact details, username, and password with confirmation at every sensitive step.</p>
+            }
+          </div>
+        </header>
+
+        <section class="page-content">
+          @if (isStudentView) {
+            <div class="settings-layout settings-layout--student">
+              <div class="settings-card">
+                <div class="settings-card__header">
+                  <ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
+                  <div>
+                    <h2>Profile</h2>
+                    <p>Photo, name, and contact details on file.</p>
+                  </div>
+                </div>
+
+                <div class="profile-row">
+                  <div class="profile-avatar">
+                    @if (pendingProfilePhotoUrl || studentProfilePictureUrl) {
+                      <img [src]="pendingProfilePhotoUrl || studentProfilePictureUrl" alt="Profile photo" />
+                    } @else {
+                      <span class="profile-avatar__fallback">{{ studentProfileInitial }}</span>
+                    }
+                  </div>
+                  <div class="profile-actions">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      class="profile-file-input"
+                      id="student-settings-profile-photo"
+                      (change)="onStudentProfilePhotoSelected($event)" />
+                    <label for="student-settings-profile-photo" class="btn-outline">Change photo</label>
+                    @if (studentProfilePictureUrl) {
+                      <button type="button" class="btn-text" (click)="requestRemoveStudentProfilePhoto()">
+                        Remove
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="student-full-name">Full name</label>
+                  <input
+                    id="student-full-name"
+                    type="text"
+                    [(ngModel)]="studentFullName"
+                    name="studentFullName"
+                    class="settings-input"
+                    placeholder="Your full name" />
+                </div>
+
+                <div class="form-field">
+                  <label for="student-gmail">Gmail</label>
+                  <input
+                    id="student-gmail"
+                    type="email"
+                    [(ngModel)]="studentGmail"
+                    name="studentGmail"
+                    class="settings-input"
+                    placeholder="name@gmail.com" />
+                  <p class="field-hint">Must be a valid &#64;gmail.com address.</p>
+                </div>
+
+                <div class="form-field">
+                  <label for="student-phone">Phone number</label>
+                  <input
+                    id="student-phone"
+                    type="tel"
+                    [(ngModel)]="studentPhone"
+                    name="studentPhone"
+                    class="settings-input"
+                    placeholder="Phone number" />
+                </div>
+
+                <div class="card-footer">
+                  @if (studentProfileSuccess) {
+                    <p class="field-success">{{ studentProfileSuccess }}</p>
+                  }
+                  @if (studentProfileError) {
+                    <p class="field-error">{{ studentProfileError }}</p>
+                  }
+                  <button type="button" class="btn-primary" (click)="saveStudentProfile()">
+                    <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                    Save profile
+                  </button>
+                </div>
+              </div>
+
+              <div class="settings-card settings-card--security">
+                <div class="settings-card__header">
+                  <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+                  <div>
+                    <h2>Login &amp; security</h2>
+                    <p>Sign in with your Student ID and password.</p>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="student-login-id">Username (Student ID)</label>
+                  <input
+                    id="student-login-id"
+                    type="text"
+                    class="settings-input settings-input--locked"
+                    [value]="studentLoginId"
+                    readonly
+                    aria-readonly="true" />
+                  <p class="field-hint">Your Student ID is assigned by the school and cannot be changed.</p>
+                </div>
+
+                <div class="info-row">
+                  <span class="info-row__label">Role</span>
+                  <span class="info-row__value">{{ studentRoleLabel }}</span>
+                </div>
+
+                <button type="button" class="btn-outline" (click)="toggleStudentChangePassword()">
+                  <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+                  {{ showChangePassword ? 'Cancel password change' : 'Change password' }}
+                </button>
+
+                @if (showChangePassword) {
+                  <div class="password-form">
+                    <div class="form-field">
+                      <label for="student-current-password">Current password</label>
+                      <input
+                        id="student-current-password"
+                        type="password"
+                        [(ngModel)]="currentPassword"
+                        name="studentCurrentPassword"
+                        class="settings-input"
+                        placeholder="Enter current password"
+                        autocomplete="current-password" />
+                    </div>
+                    <div class="form-field">
+                      <label for="student-new-password">New password</label>
+                      <input
+                        id="student-new-password"
+                        type="password"
+                        [(ngModel)]="newPassword"
+                        name="studentNewPassword"
+                        class="settings-input"
+                        placeholder="Min 8 characters"
+                        autocomplete="new-password" />
+                    </div>
+                    <div class="form-field">
+                      <label for="student-confirm-password">Confirm new password</label>
+                      <input
+                        id="student-confirm-password"
+                        type="password"
+                        [(ngModel)]="confirmPassword"
+                        name="studentConfirmPassword"
+                        class="settings-input"
+                        placeholder="Re-enter new password"
+                        autocomplete="new-password" />
+                    </div>
+                    @if (studentPasswordError) {
+                      <p class="field-error">{{ studentPasswordError }}</p>
+                    }
+                    @if (studentPasswordSuccess) {
+                      <p class="field-success">{{ studentPasswordSuccess }}</p>
+                    }
+                    <button type="button" class="btn-primary" (click)="saveStudentPassword()">Update password</button>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else if (isOfficerView) {
+            <div class="settings-layout settings-layout--student">
+              <div class="settings-card">
+                <div class="settings-card__header">
+                  <ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
+                  <div>
+                    <h2>Profile</h2>
+                    <p>Photo, name, and contact details on file.</p>
+                  </div>
+                </div>
+
+                <div class="profile-row">
+                  <div class="profile-avatar">
+                    @if (pendingProfilePhotoUrl || officerAvatarDisplayUrl) {
+                      <img [src]="pendingProfilePhotoUrl || officerAvatarDisplayUrl" alt="Profile photo" />
+                    } @else {
+                      <span class="profile-avatar__fallback">{{ officerProfileInitial }}</span>
+                    }
+                  </div>
+                  <div class="profile-actions">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      class="profile-file-input"
+                      id="officer-settings-profile-photo"
+                      (change)="onOfficerProfilePhotoSelected($event)" />
+                    <label for="officer-settings-profile-photo" class="btn-outline">Change photo</label>
+                    @if (officerProfilePictureUrl) {
+                      <button type="button" class="btn-text" (click)="requestRemoveOfficerProfilePhoto()">
+                        Remove
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="officer-full-name">Full name</label>
+                  <input
+                    id="officer-full-name"
+                    type="text"
+                    [(ngModel)]="officerFullName"
+                    name="officerFullName"
+                    class="settings-input"
+                    placeholder="Your full name" />
+                </div>
+
+                <div class="form-field">
+                  <label for="officer-phone">Phone number</label>
+                  <input
+                    id="officer-phone"
+                    type="tel"
+                    [(ngModel)]="officerPhone"
+                    name="officerPhone"
+                    class="settings-input"
+                    placeholder="Phone number" />
+                </div>
+
+                <div class="card-footer">
+                  @if (officerProfileSuccess) {
+                    <p class="field-success">{{ officerProfileSuccess }}</p>
+                  }
+                  @if (officerProfileError) {
+                    <p class="field-error">{{ officerProfileError }}</p>
+                  }
+                  <button type="button" class="btn-primary" (click)="saveOfficerProfile()">
+                    <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                    Save profile
+                  </button>
+                </div>
+              </div>
+
+              <div class="settings-card settings-card--security">
+                <div class="settings-card__header">
+                  <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+                  <div>
+                    <h2>Login &amp; security</h2>
+                    <p>Sign in with your officer email and password.</p>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="officer-login-email">Login email</label>
+                  <input
+                    id="officer-login-email"
+                    type="email"
+                    class="settings-input settings-input--locked"
+                    [value]="officerLoginEmail"
+                    readonly
+                    aria-readonly="true" />
+                  <p class="field-hint">Your login email is assigned by the organization and cannot be changed.</p>
+                </div>
+
+                <div class="info-row">
+                  <span class="info-row__label">Role</span>
+                  <span class="info-row__value">{{ officerRoleLabel }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-row__label">Position</span>
+                  <span class="info-row__value">{{ officerPositionLabel }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-row__label">Organization</span>
+                  <span class="info-row__value">{{ officerOrganizationName }}</span>
+                </div>
+
+                <button type="button" class="btn-outline" (click)="toggleOfficerChangePassword()">
+                  <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+                  {{ showChangePassword ? 'Cancel password change' : 'Change password' }}
+                </button>
+
+                @if (showChangePassword) {
+                  <div class="password-form">
+                    <div class="form-field">
+                      <label for="officer-current-password">Current password</label>
+                      <input
+                        id="officer-current-password"
+                        type="password"
+                        [(ngModel)]="currentPassword"
+                        name="officerCurrentPassword"
+                        class="settings-input"
+                        placeholder="Enter current password"
+                        autocomplete="current-password" />
+                    </div>
+                    <div class="form-field">
+                      <label for="officer-new-password">New password</label>
+                      <input
+                        id="officer-new-password"
+                        type="password"
+                        [(ngModel)]="newPassword"
+                        name="officerNewPassword"
+                        class="settings-input"
+                        placeholder="Min 8 characters"
+                        autocomplete="new-password" />
+                    </div>
+                    <div class="form-field">
+                      <label for="officer-confirm-password">Confirm new password</label>
+                      <input
+                        id="officer-confirm-password"
+                        type="password"
+                        [(ngModel)]="confirmPassword"
+                        name="officerConfirmPassword"
+                        class="settings-input"
+                        placeholder="Re-enter new password"
+                        autocomplete="new-password" />
+                    </div>
+                    @if (officerPasswordError) {
+                      <p class="field-error">{{ officerPasswordError }}</p>
+                    }
+                    @if (officerPasswordSuccess) {
+                      <p class="field-success">{{ officerPasswordSuccess }}</p>
+                    }
+                    <button type="button" class="btn-primary" (click)="saveOfficerPassword()">Update password</button>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+          <div class="settings-layout">
+            <div class="settings-card">
+              <div class="settings-card__header">
+                <ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
+                <div>
+                  <h2>Profile</h2>
+                  <p>Photo and display name. Changes are saved only when you click Save.</p>
+                </div>
+              </div>
+
+              <div class="profile-row">
+                <div class="profile-avatar">
+                  @if (pendingProfilePhotoUrl || profilePictureUrl) {
+                    <img [src]="pendingProfilePhotoUrl || profilePictureUrl" alt="Profile photo" />
+                  } @else {
+                    <span class="profile-avatar__fallback">{{ profileInitial }}</span>
+                  }
+                </div>
+                <div class="profile-actions">
+                  <input type="file" accept="image/*" class="profile-file-input" id="settings-profile-photo" (change)="onProfilePhotoSelected($event)" />
+                  <label for="settings-profile-photo" class="btn-outline">Change photo</label>
+                  @if (profilePictureUrl) {
+                    <button type="button" class="btn-text" (click)="requestRemoveProfilePhoto()">Remove</button>
+                  }
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="profile-display-name">Display name</label>
+                <input
+                  id="profile-display-name"
+                  type="text"
+                  [(ngModel)]="profileDisplayName"
+                  name="profileDisplayName"
+                  placeholder="Your display name"
+                  class="settings-input" />
+              </div>
+
+              <div class="card-footer">
+                @if (profileSuccessMessage && !showVerificationCode && !showPhoneVerification) {
+                  <p class="field-success">{{ profileSuccessMessage }}</p>
+                }
+                @if (profileErrorMessage && !showVerificationCode && !showPhoneVerification) {
+                  <p class="field-error">{{ profileErrorMessage }}</p>
+                }
+                <button type="button" class="btn-primary" (click)="requestSaveProfileConfirm()">
+                  <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                  Save display name
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="settings-card__header">
+                <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+                <div>
+                  <h2>Contact information</h2>
+                  <p>Email and phone updates require verification before they are saved.</p>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="profile-contact-email">Contact email</label>
+                <input
+                  id="profile-contact-email"
+                  type="email"
+                  [(ngModel)]="profileContactEmail"
+                  name="profileContactEmail"
+                  [placeholder]="adminAuth.defaultSystemContactEmail"
+                  class="settings-input"
+                  [disabled]="showVerificationCode" />
+                <p class="field-hint">Primary system Gmail (e.g. {{ adminAuth.defaultSystemContactEmail }}). Changing it requires a verification code.</p>
+              </div>
+
+              <div class="form-field">
+                <label for="profile-contact-phone">Contact phone</label>
+                <input
+                  id="profile-contact-phone"
+                  type="tel"
+                  [(ngModel)]="profileContactPhone"
+                  name="profileContactPhone"
+                  [placeholder]="adminAuth.defaultRecoveryPhone"
+                  class="settings-input"
+                  [disabled]="showPhoneVerification" />
+                <p class="field-hint">Primary system contact number (e.g. {{ adminAuth.defaultRecoveryPhone }}). Changing it requires OTP verification.</p>
+              </div>
+
+              @if (showVerificationCode) {
+                <div class="verification-box">
+                  <p class="verification-box__message">{{ profileSuccessMessage }}</p>
+                  <div class="form-field">
+                    <label for="verification-code">Email verification code</label>
+                    <input
+                      id="verification-code"
+                      type="text"
+                      [(ngModel)]="verificationCode"
+                      name="verificationCode"
+                      placeholder="Enter code from email"
+                      class="settings-input"
+                      maxlength="8" />
+                  </div>
+                  <div class="inline-actions">
+                    <button type="button" class="btn-outline" (click)="cancelEmailVerification()">Cancel</button>
+                    <button type="button" class="btn-primary" (click)="confirmEmailVerification()">Confirm email</button>
+                  </div>
+                </div>
+              }
+
+              @if (showPhoneVerification) {
+                <div class="verification-box">
+                  <p class="verification-box__message">{{ profileSuccessMessage }}</p>
+                  <div class="form-field">
+                    <label for="phone-verification-code">Phone OTP</label>
+                    <input
+                      id="phone-verification-code"
+                      type="text"
+                      [(ngModel)]="phoneVerificationCode"
+                      name="phoneVerificationCode"
+                      placeholder="Enter OTP from SMS"
+                      class="settings-input"
+                      maxlength="8" />
+                  </div>
+                  <div class="inline-actions">
+                    <button type="button" class="btn-outline" (click)="cancelPhoneVerification()">Cancel</button>
+                    <button type="button" class="btn-primary" (click)="confirmPhoneVerification()">Confirm phone</button>
+                  </div>
+                </div>
+              }
+
+              @if (profileErrorMessage && (showVerificationCode || showPhoneVerification)) {
+                <p class="field-error">{{ profileErrorMessage }}</p>
+              }
+
+              <div class="card-footer">
+                <button type="button" class="btn-primary" (click)="requestSaveContactConfirm()" [disabled]="showVerificationCode || showPhoneVerification">
+                  <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                  Save contact info
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-card settings-card--linked">
+              <div class="settings-card__header">
+                <ion-icon name="link-outline" aria-hidden="true"></ion-icon>
+                <div>
+                  <h2>Linked contacts</h2>
+                  <p>Secondary Gmail and phone with admin password and verification.</p>
+                </div>
+              </div>
+
+              @if (linkedMessage) {
+                <p class="field-success linked-banner">{{ linkedMessage }}</p>
+              }
+              @if (linkedError && !showSecondaryGmailVerification && !showSecondaryPhoneVerification && !showSecondaryGmailUnlink) {
+                <p class="field-error linked-banner">{{ linkedError }}</p>
+              }
+
+              <div class="linked-item">
+                <div class="linked-item__head">
+                  <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+                  <div>
+                    <h3>Secondary Gmail</h3>
+                    <p>Must be a &#64;gmail.com address, separate from your primary contact email.</p>
+                  </div>
+                </div>
+
+                @if (hasLinkedSecondaryGmail) {
+                  <div class="linked-item__bound">
+                    <span class="linked-badge linked-badge--on">Linked</span>
+                    <span class="linked-value">{{ linkedSecondaryGmail }}</span>
+                    @if (!showSecondaryGmailUnlink) {
+                      <button type="button" class="btn-outline btn-outline--danger" (click)="requestUnlinkSecondaryGmail()">
+                        <ion-icon name="unlink-outline" aria-hidden="true"></ion-icon>
+                        Unlink
+                      </button>
+                    }
+                  </div>
+                  @if (showSecondaryGmailUnlink) {
+                    <div class="verification-box">
+                      <p class="verification-box__message">{{ linkedMessage }}</p>
+                      <div class="form-field">
+                        <label for="secondary-gmail-unlink-password">Admin password</label>
+                        <input id="secondary-gmail-unlink-password" type="password" [(ngModel)]="secondaryGmailUnlinkPassword" class="settings-input" />
+                      </div>
+                      <div class="form-field">
+                        <label for="secondary-gmail-unlink-code">Verification code</label>
+                        <input id="secondary-gmail-unlink-code" type="text" [(ngModel)]="secondaryGmailUnlinkCode" class="settings-input" maxlength="8" />
+                        @if (linkedError) { <p class="field-error">{{ linkedError }}</p> }
+                      </div>
+                      <div class="inline-actions">
+                        <button type="button" class="btn-outline" (click)="cancelUnlinkSecondaryGmail()">Cancel</button>
+                        <button type="button" class="btn-primary btn-primary--danger" (click)="confirmUnlinkSecondaryGmail()">Confirm unlink</button>
+                      </div>
+                    </div>
+                  }
+                } @else {
+                  <div class="linked-item__form">
+                    <input type="email" [(ngModel)]="secondaryGmailInput" placeholder="name@gmail.com" class="settings-input" [disabled]="showSecondaryGmailVerification" />
+                    @if (!showSecondaryGmailVerification) {
+                      <button type="button" class="btn-primary" (click)="requestLinkSecondaryGmail()">
+                        <ion-icon name="link-outline" aria-hidden="true"></ion-icon>
+                        Link Gmail
+                      </button>
+                    }
+                  </div>
+                  @if (showSecondaryGmailVerification) {
+                    <div class="verification-box">
+                      <p class="verification-box__message">{{ linkedMessage }}</p>
+                      <div class="form-field">
+                        <label for="secondary-gmail-link-password">Admin password</label>
+                        <input id="secondary-gmail-link-password" type="password" [(ngModel)]="secondaryGmailLinkPassword" class="settings-input" />
+                      </div>
+                      <div class="form-field">
+                        <label for="secondary-gmail-code">Verification code</label>
+                        <input id="secondary-gmail-code" type="text" [(ngModel)]="secondaryGmailCode" class="settings-input" maxlength="8" />
+                        @if (linkedError) { <p class="field-error">{{ linkedError }}</p> }
+                      </div>
+                      <div class="inline-actions">
+                        <button type="button" class="btn-outline" (click)="cancelLinkSecondaryGmail()">Cancel</button>
+                        <button type="button" class="btn-primary" (click)="confirmLinkSecondaryGmail()">Confirm link</button>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+
+              <div class="linked-item">
+                <div class="linked-item__head">
+                  <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+                  <div>
+                    <h3>Secondary phone</h3>
+                    <p>A backup mobile number, separate from your primary contact phone.</p>
+                  </div>
+                </div>
+
+                @if (hasLinkedSecondaryPhone) {
+                  <div class="linked-item__bound">
+                    <span class="linked-badge linked-badge--on">Linked</span>
+                    <span class="linked-value">{{ linkedSecondaryPhone }}</span>
+                    <button type="button" class="btn-outline btn-outline--danger" (click)="requestUnlinkSecondaryPhone()">
+                      <ion-icon name="unlink-outline" aria-hidden="true"></ion-icon>
+                      Unlink
+                    </button>
+                  </div>
+                } @else {
+                  <div class="linked-item__form">
+                    <input type="tel" [(ngModel)]="secondaryPhoneInput" placeholder="09XX XXX XXXX" class="settings-input" [disabled]="showSecondaryPhoneVerification" />
+                    @if (!showSecondaryPhoneVerification) {
+                      <button type="button" class="btn-primary" (click)="requestLinkSecondaryPhone()">
+                        <ion-icon name="link-outline" aria-hidden="true"></ion-icon>
+                        Link phone
+                      </button>
+                    }
+                  </div>
+                  @if (showSecondaryPhoneVerification) {
+                    <div class="verification-box">
+                      <p class="verification-box__message">{{ linkedMessage }}</p>
+                      <div class="form-field">
+                        <label for="secondary-phone-link-password">Admin password</label>
+                        <input id="secondary-phone-link-password" type="password" [(ngModel)]="secondaryPhoneLinkPassword" class="settings-input" />
+                      </div>
+                      <div class="form-field">
+                        <label for="secondary-phone-code">OTP verification code</label>
+                        <input id="secondary-phone-code" type="text" [(ngModel)]="secondaryPhoneCode" class="settings-input" maxlength="8" />
+                        @if (linkedError) { <p class="field-error">{{ linkedError }}</p> }
+                      </div>
+                      <div class="inline-actions">
+                        <button type="button" class="btn-outline" (click)="cancelLinkSecondaryPhone()">Cancel</button>
+                        <button type="button" class="btn-primary" (click)="confirmLinkSecondaryPhone()">Confirm link</button>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+
+            <div class="settings-card settings-card--security">
+              <div class="settings-card__header">
+                <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+                <div>
+                  <h2>Security</h2>
+                  <p>Username and password used to sign in to TrackIT.</p>
+                </div>
+              </div>
+
+              <div class="info-row">
+                <span class="info-row__label">Login username</span>
+                <span class="info-row__value">{{ loginUsername }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-row__label">Role</span>
+                <span class="info-row__value">{{ roleLabel }}</span>
+              </div>
+
+              @if (canChangeUsername) {
+                <button type="button" class="btn-outline" (click)="toggleChangeUsername()">
+                  <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+                  {{ showChangeUsername ? 'Cancel username change' : 'Change username' }}
+                </button>
+
+                @if (showChangeUsername) {
+                  <div class="security-form">
+                    <div class="security-warning">
+                      <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+                      <p>Username change is temporarily disabled during testing so the admin login stays unchanged.</p>
+                    </div>
+                    <div class="form-field">
+                      <label for="new-username">New username</label>
+                      <input id="new-username" type="text" [(ngModel)]="newUsername" class="settings-input" placeholder="Enter new username" autocomplete="username" />
+                    </div>
+                    <div class="form-field">
+                      <label for="username-password">Current admin password</label>
+                      <input id="username-password" type="password" [(ngModel)]="usernameChangePassword" class="settings-input" placeholder="Confirm with current password" autocomplete="current-password" />
+                    </div>
+                    @if (usernameError) { <p class="field-error">{{ usernameError }}</p> }
+                    @if (usernameSuccess) { <p class="field-success">{{ usernameSuccess }}</p> }
+                    <button type="button" class="btn-primary" (click)="requestSaveUsernameConfirm()">Save username</button>
+                  </div>
+                }
+              }
+
+              <button type="button" class="btn-outline" (click)="toggleChangePassword()">
+                <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+                {{ showChangePassword ? 'Cancel password change' : 'Change password' }}
+              </button>
+
+              @if (showChangePassword) {
+                <div class="password-form">
+                  <div class="security-warning">
+                    <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+                    <p>Password change is temporarily disabled during testing so the admin login stays unchanged.</p>
+                  </div>
+                  <div class="form-field">
+                    <label for="current-password">Current password</label>
+                    <input id="current-password" type="password" [(ngModel)]="currentPassword" class="settings-input" placeholder="Enter current password" autocomplete="current-password" />
+                  </div>
+                  <div class="form-field">
+                    <label for="new-password">New password</label>
+                    <input id="new-password" type="password" [(ngModel)]="newPassword" class="settings-input" placeholder="Enter new password" autocomplete="new-password" />
+                    <ul class="password-rules" aria-live="polite">
+                      @for (rule of passwordRuleChecks; track rule.id) {
+                        <li
+                          class="password-rules__item"
+                          [class.password-rules__item--met]="rule.met"
+                          [class.password-rules__item--pending]="!rule.met">
+                          {{ rule.label }}
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                  <div class="form-field">
+                    <label for="confirm-password">Confirm new password</label>
+                    <input id="confirm-password" type="password" [(ngModel)]="confirmPassword" class="settings-input" placeholder="Re-enter new password" autocomplete="new-password" />
+                  </div>
+                  @if (passwordError) { <p class="field-error">{{ passwordError }}</p> }
+                  @if (passwordSuccess) { <p class="field-success">{{ passwordSuccess }}</p> }
+                  <button type="button" class="btn-primary" (click)="requestSaveNewPasswordConfirm()">Update password</button>
+                </div>
+              }
+            </div>
+          </div>
+          }
+        </section>
+      </main>
+    </div>
+  </div>
+
+  @if (showPhotoConfirm && pendingProfilePhotoUrl) {
+    <div class="settings-dialog-overlay" (click)="cancelProfilePhoto()">
+      <div class="settings-dialog" (click)="$event.stopPropagation()">
+        <div class="settings-dialog__header">
+          <h3>Update profile photo</h3>
+          <button type="button" class="settings-dialog__close" (click)="cancelProfilePhoto()" aria-label="Close">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+        <div class="settings-dialog__body settings-dialog__body--photo">
+          <img [src]="pendingProfilePhotoUrl" alt="New profile photo preview" class="photo-preview" />
+          <p>Are you sure you want to replace your profile photo with this image?</p>
+        </div>
+        <div class="settings-dialog__actions">
+          <button type="button" class="btn-outline" (click)="cancelProfilePhoto()">Cancel</button>
+          <button type="button" class="btn-primary" (click)="confirmProfilePhoto()">Use this photo</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showStudentPhotoRemoveConfirm) {
+    <div class="settings-dialog-overlay" (click)="cancelRemoveStudentProfilePhoto()">
+      <div class="settings-dialog" (click)="$event.stopPropagation()">
+        <div class="settings-dialog__header">
+          <h3>Remove profile photo</h3>
+          <button type="button" class="settings-dialog__close" (click)="cancelRemoveStudentProfilePhoto()" aria-label="Close">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+        <div class="settings-dialog__body">
+          <p>Are you sure you want to remove your profile photo?</p>
+        </div>
+        <div class="settings-dialog__actions">
+          <button type="button" class="btn-outline" (click)="cancelRemoveStudentProfilePhoto()">Cancel</button>
+          <button type="button" class="btn-primary btn-primary--danger" (click)="confirmRemoveStudentProfilePhoto()">
+            Remove photo
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showOfficerPhotoRemoveConfirm) {
+    <div class="settings-dialog-overlay" (click)="cancelRemoveOfficerProfilePhoto()">
+      <div class="settings-dialog" (click)="$event.stopPropagation()">
+        <div class="settings-dialog__header">
+          <h3>Remove profile photo</h3>
+          <button type="button" class="settings-dialog__close" (click)="cancelRemoveOfficerProfilePhoto()" aria-label="Close">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+        <div class="settings-dialog__body">
+          <p>Are you sure you want to remove your profile photo?</p>
+        </div>
+        <div class="settings-dialog__actions">
+          <button type="button" class="btn-outline" (click)="cancelRemoveOfficerProfilePhoto()">Cancel</button>
+          <button type="button" class="btn-primary btn-primary--danger" (click)="confirmRemoveOfficerProfilePhoto()">
+            Remove photo
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (actionConfirm && isAdminSettingsView) {
+    <div class="settings-dialog-overlay" (click)="closeActionConfirm()">
+      <div class="settings-dialog" (click)="$event.stopPropagation()">
+        <div class="settings-dialog__header">
+          <h3>{{ actionConfirm.title }}</h3>
+          <button type="button" class="settings-dialog__close" (click)="closeActionConfirm()" aria-label="Close">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+        <div class="settings-dialog__body">
+          <p>{{ actionConfirm.message }}</p>
+          @if (actionConfirm.requirePassword) {
+            <div class="form-field">
+              <label for="action-confirm-password">Admin password</label>
+              <input
+                id="action-confirm-password"
+                type="password"
+                [(ngModel)]="actionConfirmPassword"
+                class="settings-input"
+                placeholder="Re-enter your password to confirm"
+                autocomplete="current-password"
+                (keyup.enter)="runActionConfirm()" />
+              @if (actionConfirmError) {
+                <p class="field-error">{{ actionConfirmError }}</p>
+              }
+            </div>
+          }
+        </div>
+        <div class="settings-dialog__actions">
+          <button type="button" class="btn-outline" (click)="closeActionConfirm()">Cancel</button>
+          <button
+            type="button"
+            class="btn-primary"
+            [class.btn-primary--danger]="actionConfirm.danger"
+            (click)="runActionConfirm()">
+            {{ actionConfirm.confirmLabel }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</ion-content>

@@ -1,0 +1,1202 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-accounts-page">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="accounts"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon name="key-outline" class="header-icon"></ion-icon>
+              Accounts
+            </h1>
+            <p>View every registered account — super admins, admins, officers, and students.</p>
+          </div>
+          @if (isSuperAdmin) {
+            <button type="button" class="accounts-create-admin-btn" (click)="openCreateAdmin()">
+              <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
+              Create admin account
+            </button>
+          }
+        </header>
+
+        <section class="page-content">
+          <div class="accounts-summary">
+            <div class="accounts-stat">
+              <span class="accounts-stat__value">{{ totalAccounts }}</span>
+              <span class="accounts-stat__label">Total accounts</span>
+            </div>
+            <div class="accounts-stat">
+              <span class="accounts-stat__value">{{ countByType['administrator'] + countByType['admin'] }}</span>
+              <span class="accounts-stat__label">Admin users</span>
+            </div>
+            <div class="accounts-stat">
+              <span class="accounts-stat__value">{{ countByType.officer }}</span>
+              <span class="accounts-stat__label">Officers</span>
+            </div>
+            <div class="accounts-stat">
+              <span class="accounts-stat__value">{{ countByType.student }}</span>
+              <span class="accounts-stat__label">Students</span>
+            </div>
+          </div>
+
+          <div class="accounts-panel">
+            <div class="accounts-toolbar">
+              <div class="accounts-filters">
+                @for (filter of filters; track filter.id) {
+                  <button
+                    type="button"
+                    class="accounts-filter"
+                    [class.accounts-filter--active]="activeFilter === filter.id"
+                    (click)="setFilter(filter.id)">
+                    <ion-icon [name]="filter.icon" aria-hidden="true"></ion-icon>
+                    <span>{{ filter.label }}</span>
+                  </button>
+                }
+              </div>
+
+              <div class="accounts-search">
+                <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                <input
+                  type="search"
+                  [(ngModel)]="accountSearch"
+                  (ngModelChange)="onAccountSearchChange()"
+                  name="accountSearch"
+                  placeholder="Search by name, student ID, email, phone..." />
+                @if (accountSearch.trim()) {
+                  <button
+                    type="button"
+                    class="accounts-search-clear"
+                    aria-label="Clear search"
+                    (click)="clearAccountSearch()">
+                    <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (searchLocationHint) {
+              <p class="accounts-search-result" role="status">{{ searchLocationHint }}</p>
+            }
+
+            @if (showStaffTable) {
+              <div class="accounts-table-wrap" [class.accounts-table-wrap--with-students]="showStudentAccordion || showOfficerAccordion">
+                <table class="accounts-table">
+                  <thead>
+                    <tr>
+                      <th>Type</th>
+                      <th>Name</th>
+                      <th>Username</th>
+                      <th>Details</th>
+                      <th>Contact</th>
+                      <th>Registered</th>
+                      @if (isSuperAdmin) {
+                        <th>Actions</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (account of filteredStaffOnlyAccounts; track account.id) {
+                      <tr>
+                        <td>
+                          <span class="type-badge" [class]="'type-badge--' + account.type">
+                            {{ account.typeLabel }}
+                          </span>
+                        </td>
+                        <td class="cell-name">{{ account.name }}</td>
+                        <td class="cell-login">{{ account.loginId }}</td>
+                        <td class="cell-detail">{{ account.detail }}</td>
+                        <td class="cell-contact">{{ account.contact }}</td>
+                        <td class="cell-date">{{ account.registeredAt }}</td>
+                        @if (isSuperAdmin) {
+                          <td>
+                            @if (account.type === 'admin') {
+                              <div class="table-actions">
+                                <button
+                                  type="button"
+                                  class="table-action"
+                                  title="Manage admin account"
+                                  aria-label="Manage admin account for {{ account.name }}"
+                                  (click)="openManageAdmin(account)">
+                                  <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                                </button>
+                                <button
+                                  type="button"
+                                  class="delete-btn-minimal"
+                                  title="Remove admin account"
+                                  aria-label="Remove admin account for {{ account.name }}"
+                                  (click)="requestRemoveAdmin(account)">
+                                  <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                                </button>
+                              </div>
+                            } @else {
+                              <span class="accounts-cell-muted">—</span>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    } @empty {
+                      @if (!showStudentAccordion && !showOfficerAccordion) {
+                        <tr>
+                          <td [attr.colspan]="isSuperAdmin ? 7 : 6" class="accounts-empty">No accounts match your search.</td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (showOfficerAccordion) {
+              <div class="students-accounts officers-accounts" [class.officers-accounts--with-staff]="showStaffTable">
+                <h2 class="students-accounts__title">
+                  <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+                  Officer accounts
+                  <span class="students-accounts__count">{{ officerOrgCount }} organizations</span>
+                </h2>
+                <p class="students-accounts__hint">Officers are listed by <strong>Student ID</strong>. Use manage to register an account or update credentials.</p>
+
+                <div class="students-accounts-accordion">
+                  @for (group of getOfficerOrgGroups(); track group.orgId) {
+                    <div
+                      class="student-acc-item"
+                      [class.student-acc-item--open]="isOfficerOrgExpanded(group.orgId)">
+                      <button
+                        type="button"
+                        class="student-acc-trigger"
+                        [attr.aria-expanded]="isOfficerOrgExpanded(group.orgId)"
+                        (click)="toggleOfficerOrg(group.orgId)">
+                        <span
+                          class="student-acc-trigger__chevron"
+                          [class.student-acc-trigger__chevron--open]="isOfficerOrgExpanded(group.orgId)">
+                          <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                        </span>
+                        <span class="student-acc-trigger__label">{{ group.orgName }}</span>
+                        <span class="student-acc-trigger__badge">{{ group.officers.length }} officers</span>
+                      </button>
+
+                      @if (isOfficerOrgExpanded(group.orgId)) {
+                        <div class="student-acc-panel">
+                          @if (group.officers.length > 0) {
+                            <div class="section-acc-toolbar">
+                              <button
+                                type="button"
+                                class="delete-btn-minimal"
+                                title="Remove all officers in {{ group.orgName }}"
+                                aria-label="Remove all officers in {{ group.orgName }}"
+                                (click)="requestRemoveOfficerOrg(group)">
+                                <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                              </button>
+                            </div>
+                          }
+                          <div class="accounts-table-wrap accounts-table-wrap--nested">
+                            <table class="accounts-table accounts-table--students">
+                              <thead>
+                                <tr>
+                                  <th>Name</th>
+                                  <th>Student ID</th>
+                                  <th>Details</th>
+                                  <th>Contact</th>
+                                  <th>Account</th>
+                                  <th>Actions</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (officer of group.officers; track officer.officerId) {
+                                  <tr
+                                    [id]="'account-officer-' + officer.officerId"
+                                    [class.accounts-row--highlighted]="isOfficerHighlighted(officer)">
+                                    <td class="cell-name">{{ officer.name }}</td>
+                                    <td class="cell-login">{{ officer.studentId }}</td>
+                                    <td class="cell-detail">{{ officer.detail }}</td>
+                                    <td class="cell-contact">{{ officer.contact }}</td>
+                                    <td>
+                                      <span
+                                        class="account-badge"
+                                        [class.account-badge--registered]="officer.hasAccount"
+                                        [class.account-badge--none]="!officer.hasAccount">
+                                        {{ officer.hasAccount ? 'Registered' : 'Not registered' }}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <div class="table-actions">
+                                        <button
+                                          type="button"
+                                          class="table-action"
+                                          title="Manage account"
+                                          (click)="openManageOfficer(officer)">
+                                          <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          class="delete-btn-minimal"
+                                          title="Remove officer"
+                                          aria-label="Remove {{ officer.name }}"
+                                          (click)="requestRemoveOfficer(officer)">
+                                          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                } @empty {
+                                  <tr>
+                                    <td colspan="6" class="accounts-empty">No officers match your search.</td>
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  } @empty {
+                    <p class="students-accounts-empty">No officer accounts match your search.</p>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (showStudentAccordion) {
+              <div class="students-accounts" [class.students-accounts--with-officers]="showOfficerAccordion">
+                <h2 class="students-accounts__title">
+                  <ion-icon name="school-outline" aria-hidden="true"></ion-icon>
+                  Student accounts
+                  <span class="students-accounts__count">{{ studentYearCount }} year levels</span>
+                </h2>
+                <p class="students-accounts__hint">Students are listed by <strong>Student ID</strong>. Use manage to register an account or update login credentials.</p>
+
+                <div class="students-accounts-accordion">
+                  @for (yearGroup of getStudentYearGroups(); track yearGroup.year) {
+                    <div
+                      class="student-acc-item student-acc-item--year"
+                      [class.student-acc-item--open]="isStudentYearExpanded(yearGroup.year)">
+                      <button
+                        type="button"
+                        class="student-acc-trigger student-acc-trigger--year"
+                        [attr.aria-expanded]="isStudentYearExpanded(yearGroup.year)"
+                        (click)="toggleStudentYear(yearGroup.year)">
+                        <span
+                          class="student-acc-trigger__chevron"
+                          [class.student-acc-trigger__chevron--open]="isStudentYearExpanded(yearGroup.year)">
+                          <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                        </span>
+                        <span class="student-acc-trigger__label">{{ yearGroup.yearLabel }}</span>
+                        <span class="student-acc-trigger__badge">
+                          {{ yearGroup.enrolledCount }} total student{{ yearGroup.enrolledCount === 1 ? '' : 's' }}
+                          @if (yearGroup.registeredCount > 0) {
+                            · {{ yearGroup.registeredCount }} registered
+                          }
+                        </span>
+                      </button>
+
+                      @if (isStudentYearExpanded(yearGroup.year)) {
+                        <div class="student-acc-panel student-acc-panel--year">
+                          <div class="students-accounts-accordion students-accounts-accordion--nested">
+                            @for (group of yearGroup.sections; track group.section) {
+                              <div
+                                class="student-acc-item student-acc-item--section"
+                                [class.student-acc-item--open]="isStudentSectionExpanded(group.section)">
+                                <button
+                                  type="button"
+                                  class="student-acc-trigger student-acc-trigger--section"
+                                  [attr.aria-expanded]="isStudentSectionExpanded(group.section)"
+                                  (click)="toggleStudentSection(group.section, yearGroup.year)">
+                                  <span
+                                    class="student-acc-trigger__chevron"
+                                    [class.student-acc-trigger__chevron--open]="isStudentSectionExpanded(group.section)">
+                                    <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                                  </span>
+                                  <span class="student-acc-trigger__label">Section {{ group.section }}</span>
+                                  <span class="student-acc-trigger__badge">
+                                    {{ group.enrolledCount }} total student{{ group.enrolledCount === 1 ? '' : 's' }}
+                                    @if (group.registeredCount > 0) {
+                                      · {{ group.registeredCount }} registered
+                                    }
+                                  </span>
+                                </button>
+
+                                @if (isStudentSectionExpanded(group.section)) {
+                                  <div class="student-acc-panel">
+                                    @if (getSectionRegisteredCount(group.section) > 0) {
+                                      <div class="section-acc-toolbar">
+                                        <button
+                                          type="button"
+                                          class="delete-btn-minimal"
+                                          title="Remove all accounts in section {{ group.section }}"
+                                          aria-label="Remove all accounts in section {{ group.section }}"
+                                          (click)="requestRemoveSectionAccounts(group.section)">
+                                          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                                        </button>
+                                      </div>
+                                    }
+                                    <div class="accounts-table-wrap accounts-table-wrap--nested">
+                                      <table class="accounts-table accounts-table--students">
+                                        <thead>
+                                          <tr>
+                                            <th>Name</th>
+                                            <th>Student ID</th>
+                                            <th>Phone</th>
+                                            <th>Account</th>
+                                            <th>Registered</th>
+                                            <th>Actions</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          @for (student of group.students; track student.id) {
+                                            <tr
+                                              [id]="'account-student-' + student.loginId"
+                                              [class.accounts-row--highlighted]="isStudentHighlighted(student)">
+                                              <td class="cell-name">{{ student.name }}</td>
+                                              <td class="cell-login">{{ student.loginId }}</td>
+                                              <td class="cell-contact">{{ student.contact }}</td>
+                                              <td>
+                                                <span
+                                                  class="account-badge"
+                                                  [class.account-badge--registered]="student.hasAccount"
+                                                  [class.account-badge--none]="!student.hasAccount">
+                                                  {{ student.hasAccount ? 'Registered' : 'Not registered' }}
+                                                </span>
+                                              </td>
+                                              <td class="cell-date">{{ student.hasAccount ? student.registeredAt : '—' }}</td>
+                                              <td>
+                                                <div class="table-actions">
+                                                  <button
+                                                    type="button"
+                                                    class="table-action"
+                                                    [title]="student.hasAccount ? 'Manage account' : 'Register account'"
+                                                    (click)="openManageStudent(student)">
+                                                    <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                                                  </button>
+                                                  @if (student.hasAccount) {
+                                                    <button
+                                                      type="button"
+                                                      class="delete-btn-minimal"
+                                                      title="Remove account"
+                                                      aria-label="Remove account for {{ student.name }}"
+                                                      (click)="requestRemoveStudent(student)">
+                                                      <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                                                    </button>
+                                                  }
+                                                </div>
+                                              </td>
+                                            </tr>
+                                          } @empty {
+                                            <tr>
+                                              <td colspan="6" class="accounts-empty">
+                                                @if (accountSearch.trim()) {
+                                                  No students in this section match your search.
+                                                } @else {
+                                                  No students in this section yet.
+                                                }
+                                              </td>
+                                            </tr>
+                                          }
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @if (getUnassignedSectionGroup(); as unassignedGroup) {
+                    <div
+                      class="student-acc-item student-acc-item--year"
+                      [class.student-acc-item--open]="isStudentYearExpanded('unassigned')">
+                      <button
+                        type="button"
+                        class="student-acc-trigger student-acc-trigger--year"
+                        [attr.aria-expanded]="isStudentYearExpanded('unassigned')"
+                        (click)="toggleStudentYear('unassigned')">
+                        <span
+                          class="student-acc-trigger__chevron"
+                          [class.student-acc-trigger__chevron--open]="isStudentYearExpanded('unassigned')">
+                          <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                        </span>
+                        <span class="student-acc-trigger__label">Unassigned</span>
+                        <span class="student-acc-trigger__badge">
+                          {{ unassignedGroup.enrolledCount }} total student{{ unassignedGroup.enrolledCount === 1 ? '' : 's' }}
+                        </span>
+                      </button>
+
+                      @if (isStudentYearExpanded('unassigned')) {
+                        <div class="student-acc-panel student-acc-panel--year">
+                          <div class="students-accounts-accordion students-accounts-accordion--nested">
+                            <div
+                              class="student-acc-item student-acc-item--section"
+                              [class.student-acc-item--open]="isStudentSectionExpanded(unassignedGroup.section)">
+                              <button
+                                type="button"
+                                class="student-acc-trigger student-acc-trigger--section"
+                                [attr.aria-expanded]="isStudentSectionExpanded(unassignedGroup.section)"
+                                (click)="toggleStudentSection(unassignedGroup.section, 'unassigned')">
+                                <span
+                                  class="student-acc-trigger__chevron"
+                                  [class.student-acc-trigger__chevron--open]="isStudentSectionExpanded(unassignedGroup.section)">
+                                  <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                                </span>
+                                <span class="student-acc-trigger__label">Unassigned accounts</span>
+                                <span class="student-acc-trigger__badge">
+                                  {{ unassignedGroup.registeredCount }} registered
+                                </span>
+                              </button>
+
+                              @if (isStudentSectionExpanded(unassignedGroup.section)) {
+                                <div class="student-acc-panel">
+                                  @if (getSectionRegisteredCount(unassignedGroup.section) > 0) {
+                                    <div class="section-acc-toolbar">
+                                      <button
+                                        type="button"
+                                        class="delete-btn-minimal"
+                                        title="Remove all unassigned accounts"
+                                        aria-label="Remove all unassigned accounts"
+                                        (click)="requestRemoveSectionAccounts(unassignedGroup.section)">
+                                        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                                      </button>
+                                    </div>
+                                  }
+                                  <div class="accounts-table-wrap accounts-table-wrap--nested">
+                                    <table class="accounts-table accounts-table--students">
+                                      <thead>
+                                        <tr>
+                                          <th>Name</th>
+                                          <th>Student ID</th>
+                                          <th>Phone</th>
+                                          <th>Account</th>
+                                          <th>Registered</th>
+                                          <th>Actions</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        @for (student of unassignedGroup.students; track student.id) {
+                                          <tr
+                                            [id]="'account-student-' + student.loginId"
+                                            [class.accounts-row--highlighted]="isStudentHighlighted(student)">
+                                            <td class="cell-name">{{ student.name }}</td>
+                                            <td class="cell-login">{{ student.loginId }}</td>
+                                            <td class="cell-contact">{{ student.contact }}</td>
+                                            <td>
+                                              <span
+                                                class="account-badge"
+                                                [class.account-badge--registered]="student.hasAccount"
+                                                [class.account-badge--none]="!student.hasAccount">
+                                                {{ student.hasAccount ? 'Registered' : 'Not registered' }}
+                                              </span>
+                                            </td>
+                                            <td class="cell-date">{{ student.hasAccount ? student.registeredAt : '—' }}</td>
+                                            <td>
+                                              <div class="table-actions">
+                                                <button
+                                                  type="button"
+                                                  class="table-action"
+                                                  [title]="student.hasAccount ? 'Manage account' : 'Register account'"
+                                                  (click)="openManageStudent(student)">
+                                                  <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                                                </button>
+                                                @if (student.hasAccount) {
+                                                  <button
+                                                    type="button"
+                                                    class="delete-btn-minimal"
+                                                    title="Remove account"
+                                                    aria-label="Remove account for {{ student.name }}"
+                                                    (click)="requestRemoveStudent(student)">
+                                                    <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                                                  </button>
+                                                }
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        }
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @if (getStudentYearGroups().length === 0 && !getUnassignedSectionGroup()) {
+                    <p class="students-accounts-empty">No sections configured yet. Add sections under Students.</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  @if (studentToManage) {
+    <div class="accounts-modal-overlay">
+      <div class="accounts-modal-dialog" (click)="$event.stopPropagation()">
+        <div class="accounts-modal-header">
+          <ion-icon name="create-outline" class="accounts-modal-icon" aria-hidden="true"></ion-icon>
+          <h3>{{ studentToManage.hasAccount ? 'Manage student account' : 'Register student account' }}</h3>
+          <button type="button" class="accounts-modal-close" (click)="closeManageStudent()">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="accounts-modal-body">
+          <p class="accounts-modal-hint">
+            @if (studentToManage.hasAccount) {
+              Student ID <strong>{{ studentToManage.loginId }}</strong> is the login username. Students can also sign in with Gmail once it is added.
+            } @else {
+              Login username is the Student ID: <strong>{{ studentToManage.loginId }}</strong>. Gmail and phone are optional — the student can add them on first sign-in.
+            }
+          </p>
+
+          <div class="accounts-modal-field">
+            <label for="manage-login-id">Login username (Student ID)</label>
+            <input
+              id="manage-login-id"
+              type="text"
+              class="accounts-modal-input accounts-modal-input--readonly"
+              [value]="studentToManage.loginId"
+              readonly />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="manage-full-name">Full name</label>
+            <input
+              id="manage-full-name"
+              type="text"
+              class="accounts-modal-input"
+              [(ngModel)]="manageFullName"
+              name="manageFullName"
+              placeholder="Full name" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="manage-gmail">
+              Gmail
+              @if (isStudentContactOptional()) {
+                <span class="accounts-modal-optional">(optional)</span>
+              }
+            </label>
+            <input
+              id="manage-gmail"
+              type="email"
+              class="accounts-modal-input"
+              [(ngModel)]="manageGmail"
+              name="manageGmail"
+              [placeholder]="isStudentContactOptional() ? 'Leave blank — student adds on sign-in' : 'student@gmail.com'" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="manage-phone">
+              Phone
+              @if (isStudentContactOptional()) {
+                <span class="accounts-modal-optional">(optional)</span>
+              }
+            </label>
+            <input
+              id="manage-phone"
+              type="tel"
+              class="accounts-modal-input"
+              [(ngModel)]="managePhone"
+              name="managePhone"
+              [placeholder]="isStudentContactOptional() ? 'Leave blank — student adds on sign-in' : 'Phone number'" />
+          </div>
+
+          <div class="accounts-modal-divider">
+            <span>{{ studentToManage.hasAccount ? 'Reset password (optional)' : 'Set login password' }}</span>
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="manage-password">{{ studentToManage.hasAccount ? 'New password' : 'Password' }}</label>
+            <input
+              id="manage-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="managePassword"
+              name="managePassword"
+              [placeholder]="studentToManage.hasAccount ? 'Leave blank to keep current password' : 'Set login password'" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="manage-password-confirm">Confirm new password</label>
+            <input
+              id="manage-password-confirm"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="managePasswordConfirm"
+              name="managePasswordConfirm"
+              placeholder="Confirm new password" />
+          </div>
+
+          @if (managePassword && managePassword.length < minPasswordLength) {
+            <p class="accounts-modal-message accounts-modal-message--error">
+              Password must be at least {{ minPasswordLength }} characters.
+            </p>
+          }
+          @if (managePasswordConfirm && managePassword !== managePasswordConfirm) {
+            <p class="accounts-modal-message accounts-modal-message--error">Passwords do not match.</p>
+          }
+
+          <div class="accounts-modal-field">
+            <label for="manage-admin-password">Admin password</label>
+            <input
+              id="manage-admin-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="manageAdminPassword"
+              name="manageAdminPassword"
+              placeholder="Enter your admin password to confirm"
+              (keyup.enter)="saveStudentAccount()" />
+          </div>
+
+          @if (manageError) {
+            <p class="accounts-modal-message accounts-modal-message--error">{{ manageError }}</p>
+          }
+          @if (manageSuccess) {
+            <p class="accounts-modal-message accounts-modal-message--success">{{ manageSuccess }}</p>
+          }
+        </div>
+        <div class="accounts-modal-actions">
+          @if (studentToManage.hasAccount) {
+            <button
+              type="button"
+              class="delete-btn-minimal delete-btn-minimal--labeled"
+              title="Remove account"
+              aria-label="Remove student account"
+              (click)="requestRemoveStudent()">
+              <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+              <span>Remove</span>
+            </button>
+            <span class="accounts-modal-actions__spacer"></span>
+          }
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--cancel" (click)="closeManageStudent()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="accounts-modal-btn accounts-modal-btn--save"
+            (click)="saveStudentAccount()"
+            [disabled]="
+              !manageFullName.trim() ||
+              (!studentToManage.hasAccount && !managePassword.trim()) ||
+              (!isStudentContactOptional() && (!manageGmail.trim() || !managePhone.trim())) ||
+              (!!managePassword && managePassword !== managePasswordConfirm) ||
+              (!!managePassword && managePassword.length < minPasswordLength)
+            ">
+            {{ studentToManage.hasAccount ? 'Save changes' : 'Create account' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (officerToManage) {
+    <div class="accounts-modal-overlay">
+      <div class="accounts-modal-dialog" (click)="$event.stopPropagation()">
+        <div class="accounts-modal-header">
+          <ion-icon name="create-outline" class="accounts-modal-icon" aria-hidden="true"></ion-icon>
+          <h3>Manage officer account</h3>
+          <button type="button" class="accounts-modal-close" (click)="closeManageOfficer()">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="accounts-modal-body">
+          <p class="accounts-modal-hint">
+            Student ID <strong>{{ officerToManage.studentId }}</strong> is managed under Officers. Login username and position cannot be changed here.
+          </p>
+
+          <div class="accounts-modal-field">
+            <label for="officer-manage-full-name">Full name</label>
+            <input
+              id="officer-manage-full-name"
+              type="text"
+              class="accounts-modal-input"
+              [(ngModel)]="manageFullName"
+              name="officerManageFullName"
+              placeholder="Full name" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="officer-manage-phone">Phone</label>
+            <input
+              id="officer-manage-phone"
+              type="tel"
+              class="accounts-modal-input"
+              [(ngModel)]="managePhone"
+              name="officerManagePhone"
+              placeholder="Phone number" />
+          </div>
+
+          <div class="accounts-modal-divider">
+            <span>{{ officerToManage.hasAccount ? 'Reset password (optional)' : 'Set password' }}</span>
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="officer-manage-password">New password</label>
+            <input
+              id="officer-manage-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="managePassword"
+              name="officerManagePassword"
+              [placeholder]="officerToManage.hasAccount ? 'Leave blank to keep current password' : 'Set login password'" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="officer-manage-password-confirm">Confirm new password</label>
+            <input
+              id="officer-manage-password-confirm"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="managePasswordConfirm"
+              name="officerManagePasswordConfirm"
+              placeholder="Confirm new password" />
+          </div>
+
+          @if (managePassword && managePassword.length < minPasswordLength) {
+            <p class="accounts-modal-message accounts-modal-message--error">
+              Password must be at least {{ minPasswordLength }} characters.
+            </p>
+          }
+          @if (managePasswordConfirm && managePassword !== managePasswordConfirm) {
+            <p class="accounts-modal-message accounts-modal-message--error">Passwords do not match.</p>
+          }
+
+          <div class="accounts-modal-field">
+            <label for="officer-manage-admin-password">Admin password</label>
+            <input
+              id="officer-manage-admin-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="manageAdminPassword"
+              name="officerManageAdminPassword"
+              placeholder="Enter your admin password to confirm"
+              (keyup.enter)="saveOfficerAccount()" />
+          </div>
+
+          @if (manageError) {
+            <p class="accounts-modal-message accounts-modal-message--error">{{ manageError }}</p>
+          }
+          @if (manageSuccess) {
+            <p class="accounts-modal-message accounts-modal-message--success">{{ manageSuccess }}</p>
+          }
+        </div>
+        <div class="accounts-modal-actions">
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--cancel" (click)="closeManageOfficer()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="accounts-modal-btn accounts-modal-btn--save"
+            (click)="saveOfficerAccount()"
+            [disabled]="
+              !manageFullName.trim() ||
+              (!!managePassword && managePassword !== managePasswordConfirm) ||
+              (!!managePassword && managePassword.length < minPasswordLength)
+            ">
+            Save changes
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (studentToRemove) {
+    <div class="accounts-modal-overlay">
+      <div class="accounts-modal-dialog accounts-modal-dialog--sm" (click)="$event.stopPropagation()">
+        <div class="accounts-modal-header">
+          <ion-icon name="refresh-outline" class="accounts-modal-icon" aria-hidden="true"></ion-icon>
+          <h3>Remove student account</h3>
+          <button type="button" class="accounts-modal-close" (click)="closeRemoveStudent()">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="accounts-modal-body">
+          <p class="accounts-modal-hint">
+            This will delete the TrackIT account for <strong>{{ studentToRemove.name }}</strong>
+            ({{ studentToRemove.loginId }}). The student can register again using the same Student ID.
+          </p>
+          <div class="accounts-modal-field">
+            <label for="remove-admin-password">Admin password</label>
+            <input
+              id="remove-admin-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="removeAdminPassword"
+              name="removeAdminPassword"
+              placeholder="Enter your admin password"
+              (keyup.enter)="confirmRemoveStudent()" />
+          </div>
+          @if (removeError) {
+            <p class="accounts-modal-message accounts-modal-message--error">{{ removeError }}</p>
+          }
+        </div>
+        <div class="accounts-modal-actions">
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--cancel" (click)="closeRemoveStudent()">
+            Cancel
+          </button>
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--minimal-danger" (click)="confirmRemoveStudent()">
+            Remove
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (sectionBulkRemove) {
+    <div class="accounts-modal-overlay">
+      <div class="accounts-modal-dialog accounts-modal-dialog--sm" (click)="$event.stopPropagation()">
+        <div class="accounts-modal-header">
+          <ion-icon name="trash-outline" class="accounts-modal-icon" aria-hidden="true"></ion-icon>
+          <h3>Remove all student accounts</h3>
+          <button type="button" class="accounts-modal-close" (click)="closeRemoveSectionAccounts()">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="accounts-modal-body">
+          <p class="accounts-modal-hint">
+            This will delete <strong>{{ getSectionRegisteredCount(sectionBulkRemove) }}</strong> registered
+            TrackIT account{{ getSectionRegisteredCount(sectionBulkRemove) === 1 ? '' : 's' }} in
+            <strong>Section {{ sectionBulkRemove }}</strong>. Students can register again using the same Student ID.
+          </p>
+          <div class="accounts-modal-field">
+            <label for="section-bulk-admin-password">Admin password</label>
+            <input
+              id="section-bulk-admin-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="sectionBulkAdminPassword"
+              name="sectionBulkAdminPassword"
+              placeholder="Enter your admin password"
+              (keyup.enter)="confirmRemoveSectionAccounts()" />
+          </div>
+          @if (sectionBulkError) {
+            <p class="accounts-modal-message accounts-modal-message--error">{{ sectionBulkError }}</p>
+          }
+        </div>
+        <div class="accounts-modal-actions">
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--cancel" (click)="closeRemoveSectionAccounts()">
+            Cancel
+          </button>
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--minimal-danger" (click)="confirmRemoveSectionAccounts()">
+            Remove all
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (officerToRemove) {
+    <div class="accounts-modal-overlay">
+      <div class="accounts-modal-dialog accounts-modal-dialog--sm" (click)="$event.stopPropagation()">
+        <div class="accounts-modal-header">
+          <ion-icon name="trash-outline" class="accounts-modal-icon" aria-hidden="true"></ion-icon>
+          <h3>Remove officer</h3>
+          <button type="button" class="accounts-modal-close" (click)="closeRemoveOfficer()">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="accounts-modal-body">
+          <p class="accounts-modal-hint">
+            Remove <strong>{{ officerToRemove.name }}</strong> ({{ officerToRemove.studentId }}) from TrackIT?
+            This deletes their officer account and profile.
+          </p>
+          <div class="accounts-modal-field">
+            <label for="officer-remove-admin-password">Admin password</label>
+            <input
+              id="officer-remove-admin-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="officerBulkAdminPassword"
+              name="officerRemoveAdminPassword"
+              placeholder="Enter your admin password"
+              (keyup.enter)="confirmRemoveOfficer()" />
+          </div>
+          @if (officerBulkError) {
+            <p class="accounts-modal-message accounts-modal-message--error">{{ officerBulkError }}</p>
+          }
+        </div>
+        <div class="accounts-modal-actions">
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--cancel" (click)="closeRemoveOfficer()">
+            Cancel
+          </button>
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--minimal-danger" (click)="confirmRemoveOfficer()">
+            Remove
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (officerOrgBulkRemove) {
+    <div class="accounts-modal-overlay">
+      <div class="accounts-modal-dialog accounts-modal-dialog--sm" (click)="$event.stopPropagation()">
+        <div class="accounts-modal-header">
+          <ion-icon name="trash-outline" class="accounts-modal-icon" aria-hidden="true"></ion-icon>
+          <h3>Remove all officers</h3>
+          <button type="button" class="accounts-modal-close" (click)="closeRemoveOfficerOrg()">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="accounts-modal-body">
+          <p class="accounts-modal-hint">
+            This will remove all <strong>{{ officerOrgBulkRemove.officers.length }}</strong> officers in
+            <strong>{{ officerOrgBulkRemove.orgName }}</strong>. This cannot be undone.
+          </p>
+          <div class="accounts-modal-field">
+            <label for="officer-org-bulk-admin-password">Admin password</label>
+            <input
+              id="officer-org-bulk-admin-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="officerBulkAdminPassword"
+              name="officerOrgBulkAdminPassword"
+              placeholder="Enter your admin password"
+              (keyup.enter)="confirmRemoveOfficerOrg()" />
+          </div>
+          @if (officerBulkError) {
+            <p class="accounts-modal-message accounts-modal-message--error">{{ officerBulkError }}</p>
+          }
+        </div>
+        <div class="accounts-modal-actions">
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--cancel" (click)="closeRemoveOfficerOrg()">
+            Cancel
+          </button>
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--minimal-danger" (click)="confirmRemoveOfficerOrg()">
+            Remove all
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showCreateAdminModal) {
+    <div class="accounts-modal-overlay">
+      <div class="accounts-modal-dialog" (click)="$event.stopPropagation()">
+        <div class="accounts-modal-header">
+          <ion-icon name="person-add-outline" class="accounts-modal-icon" aria-hidden="true"></ion-icon>
+          <h3>Create admin account</h3>
+          <button type="button" class="accounts-modal-close" (click)="closeCreateAdmin()">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="accounts-modal-body">
+          <p class="accounts-modal-hint">
+            Admins are one level below the super admin. They can manage officers, students, and events, but only the super admin can create or remove admin accounts.
+          </p>
+
+          <div class="accounts-modal-field">
+            <label for="create-admin-name">Display name</label>
+            <input
+              id="create-admin-name"
+              type="text"
+              class="accounts-modal-input"
+              [(ngModel)]="createAdminDisplayName"
+              name="createAdminDisplayName"
+              placeholder="Full name" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="create-admin-email">Login email</label>
+            <input
+              id="create-admin-email"
+              type="email"
+              class="accounts-modal-input"
+              [(ngModel)]="createAdminEmail"
+              name="createAdminEmail"
+              placeholder="admin@school.edu" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="create-admin-password">Password</label>
+            <input
+              id="create-admin-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="createAdminPassword"
+              name="createAdminPassword"
+              placeholder="Min. 8 characters with upper, lower, number, symbol" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="create-admin-password-confirm">Confirm password</label>
+            <input
+              id="create-admin-password-confirm"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="createAdminPasswordConfirm"
+              name="createAdminPasswordConfirm"
+              placeholder="Re-enter password" />
+          </div>
+
+          <div class="accounts-modal-divider"></div>
+
+          <div class="accounts-modal-field">
+            <label for="create-admin-super-password">Super admin password</label>
+            <input
+              id="create-admin-super-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="createAdminSuperPassword"
+              name="createAdminSuperPassword"
+              placeholder="Confirm your super admin password"
+              (keyup.enter)="submitCreateAdmin()" />
+          </div>
+
+          @if (createAdminError) {
+            <p class="accounts-modal-message accounts-modal-message--error">{{ createAdminError }}</p>
+          }
+        </div>
+        <div class="accounts-modal-actions">
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--cancel" (click)="closeCreateAdmin()">
+            Cancel
+          </button>
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--primary" (click)="submitCreateAdmin()">
+            Create admin
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (adminToManage) {
+    <div class="accounts-modal-overlay">
+      <div class="accounts-modal-dialog" (click)="$event.stopPropagation()">
+        <div class="accounts-modal-header">
+          <ion-icon name="create-outline" class="accounts-modal-icon" aria-hidden="true"></ion-icon>
+          <h3>Manage admin account</h3>
+          <button type="button" class="accounts-modal-close" (click)="closeManageAdmin()">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="accounts-modal-body">
+          <p class="accounts-modal-hint">
+            Update this admin's display name, login email, or password. Leave password fields blank to keep the current password.
+          </p>
+
+          <div class="accounts-modal-field">
+            <label for="manage-admin-name">Display name</label>
+            <input
+              id="manage-admin-name"
+              type="text"
+              class="accounts-modal-input"
+              [(ngModel)]="editAdminDisplayName"
+              name="editAdminDisplayName"
+              placeholder="Full name" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="manage-admin-email">Login email</label>
+            <input
+              id="manage-admin-email"
+              type="email"
+              class="accounts-modal-input"
+              [(ngModel)]="editAdminEmail"
+              name="editAdminEmail"
+              placeholder="admin@school.edu" />
+          </div>
+
+          <div class="accounts-modal-divider"></div>
+
+          <div class="accounts-modal-field">
+            <label for="edit-admin-password">New password <span class="accounts-modal-optional">(optional)</span></label>
+            <input
+              id="edit-admin-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="editAdminNewPassword"
+              name="editAdminNewPassword"
+              placeholder="Leave blank to keep current password" />
+          </div>
+
+          <div class="accounts-modal-field">
+            <label for="manage-admin-password-confirm">Confirm new password</label>
+            <input
+              id="manage-admin-password-confirm"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="editAdminNewPasswordConfirm"
+              name="editAdminNewPasswordConfirm"
+              placeholder="Re-enter new password" />
+          </div>
+
+          <div class="accounts-modal-divider"></div>
+
+          <div class="accounts-modal-field">
+            <label for="manage-admin-super-password">Super admin password</label>
+            <input
+              id="manage-admin-super-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="editAdminSuperPassword"
+              name="editAdminSuperPassword"
+              placeholder="Confirm your super admin password"
+              (keyup.enter)="saveAdminAccount()" />
+          </div>
+
+          @if (editAdminError) {
+            <p class="accounts-modal-message accounts-modal-message--error">{{ editAdminError }}</p>
+          }
+          @if (editAdminSuccess) {
+            <p class="accounts-modal-message accounts-modal-message--success">{{ editAdminSuccess }}</p>
+          }
+        </div>
+        <div class="accounts-modal-actions">
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--cancel" (click)="closeManageAdmin()">
+            Cancel
+          </button>
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--primary" (click)="saveAdminAccount()">
+            Save changes
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (adminToRemove) {
+    <div class="accounts-modal-overlay">
+      <div class="accounts-modal-dialog accounts-modal-dialog--sm" (click)="$event.stopPropagation()">
+        <div class="accounts-modal-header">
+          <ion-icon name="trash-outline" class="accounts-modal-icon" aria-hidden="true"></ion-icon>
+          <h3>Remove admin account</h3>
+          <button type="button" class="accounts-modal-close" (click)="closeRemoveAdmin()">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="accounts-modal-body">
+          <p class="accounts-modal-hint">
+            Remove admin account for <strong>{{ adminToRemove.name }}</strong> ({{ adminToRemove.loginId }})? They will no longer be able to sign in.
+          </p>
+          <div class="accounts-modal-field">
+            <label for="remove-admin-account-password">Super admin password</label>
+            <input
+              id="remove-admin-account-password"
+              type="password"
+              class="accounts-modal-input"
+              [(ngModel)]="removeAdminAccountPassword"
+              name="removeAdminAccountPassword"
+              placeholder="Enter your super admin password"
+              (keyup.enter)="confirmRemoveAdmin()" />
+          </div>
+          @if (removeAdminAccountError) {
+            <p class="accounts-modal-message accounts-modal-message--error">{{ removeAdminAccountError }}</p>
+          }
+        </div>
+        <div class="accounts-modal-actions">
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--cancel" (click)="closeRemoveAdmin()">
+            Cancel
+          </button>
+          <button type="button" class="accounts-modal-btn accounts-modal-btn--minimal-danger" (click)="confirmRemoveAdmin()">
+            Remove admin
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</ion-content>

@@ -33,9 +33,21 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/leaflet/dist/images",
+                "output": "assets/leaflet"
               }
             ],
-            "styles": ["src/global.scss", "src/theme/variables.scss"],
+            "styles": [
+              "src/global.scss",
+              "src/theme/variables.scss",
+              "src/app/styles/trackit-admin-ui.scss",
+              "src/app/styles/admin-shell-layout.scss",
+              "src/app/styles/responsive-admin.scss",
+              "node_modules/leaflet/dist/leaflet.css"
+            ],
             "scripts": [],
             "browser": "src/main.ts"
           },
@@ -49,8 +61,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "2kb",
-                  "maximumError": "4kb"
+                  "maximumWarning": "48kb",
+                  "maximumError": "76kb"
                 }
               ],
               "fileReplacements": [
@@ -107,9 +119,21 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/leaflet/dist/images",
+                "output": "assets/leaflet"
               }
             ],
-            "styles": ["src/global.scss", "src/theme/variables.scss"],
+            "styles": [
+              "src/global.scss",
+              "src/theme/variables.scss",
+              "src/app/styles/trackit-admin-ui.scss",
+              "src/app/styles/admin-shell-layout.scss",
+              "src/app/styles/responsive-admin.scss",
+              "node_modules/leaflet/dist/leaflet.css"
+            ],
             "scripts": []
           },
           "configurations": {
@@ -129,7 +153,10 @@
     }
   },
   "cli": {
-    "schematicCollections": ["@ionic/angular-toolkit"]
+    "schematicCollections": [
+      "@ionic/angular-toolkit"
+    ],
+    "analytics": "b794756c-d5ad-4468-8992-07c2aaa7191d"
   },
   "schematics": {
     "@ionic/angular-toolkit:component": {

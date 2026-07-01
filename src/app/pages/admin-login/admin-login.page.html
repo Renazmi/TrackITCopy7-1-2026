@@ -1,0 +1,662 @@
+<ion-content [fullscreen]="true" class="admin-login-page">
+  <div class="auth-shell">
+    <div class="auth-card">
+      <aside class="auth-card__visual" aria-hidden="true">
+        <div class="visual-panel__ribbons">
+          <svg class="ribbon-svg ribbon-svg--dark" viewBox="0 0 360 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="ribbon-red-a" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ff5252" />
+                <stop offset="45%" stop-color="#e53935" />
+                <stop offset="100%" stop-color="#b71c1c" />
+              </linearGradient>
+              <linearGradient id="ribbon-red-b" x1="100%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ef5350" />
+                <stop offset="50%" stop-color="#d32f2f" />
+                <stop offset="100%" stop-color="#8b0000" />
+              </linearGradient>
+              <linearGradient id="ribbon-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#3d3d3d" />
+                <stop offset="100%" stop-color="#0a0a0a" />
+              </linearGradient>
+              <linearGradient id="ribbon-white-fade" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                <stop offset="50%" stop-color="#ffffff" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <rect width="360" height="720" fill="#0c0c0c" />
+            <polygon fill="url(#ribbon-dark)" points="-20,60 108,90 88,710 -25,690" />
+            <polygon fill="url(#ribbon-red-a)" points="36,-20 392,22 328,228 12,164" />
+            <polygon fill="#1b1b1b" fill-opacity="0.8" points="62,230 236,294 164,402 20,332" />
+            <polygon fill="url(#ribbon-red-b)" points="10,462 240,760 388,710 110,354" />
+            <polygon fill="#000000" fill-opacity="0.24" points="56,126 342,164 286,252 32,208" />
+            <polygon fill="#000000" fill-opacity="0.22" points="34,420 252,704 316,646 76,374" />
+            <polyline fill="none" stroke="#ffffff" stroke-opacity="0.42" stroke-width="2" points="108,90 20,164 36,-20" />
+            <polyline fill="none" stroke="#ffffff" stroke-opacity="0.34" stroke-width="1.7" points="88,710 10,462 110,354" />
+            <line x1="108" y1="248" x2="268" y2="302" stroke="url(#ribbon-white-fade)" stroke-width="3" />
+            <line x1="98" y1="396" x2="238" y2="564" stroke="url(#ribbon-white-fade)" stroke-width="2.4" />
+          </svg>
+          <div class="ribbon-css ribbon-css--shine"></div>
+        </div>
+      </aside>
+
+      <main class="auth-card__main">
+        <!-- Sliding overlay card (reference pattern) -->
+        <div
+          class="slider-ui"
+          [class.slider-ui--register]="isRegisterMode"
+          [class.slider-ui--register-long]="isRegisterMode && registerStep === 'complete-registration'">
+          <div class="slider-ui__mobile-toggle">
+            <button
+              type="button"
+              class="slider-ui__mobile-toggle-btn"
+              [class.slider-ui__mobile-toggle-btn--active]="!isRegisterMode"
+              (click)="showLogin()">
+              Sign In
+            </button>
+            <button
+              type="button"
+              class="slider-ui__mobile-toggle-btn"
+              [class.slider-ui__mobile-toggle-btn--active]="isRegisterMode"
+              (click)="showRegister()">
+              Sign Up 
+            </button>
+          </div>
+          <!-- Sign up form (behind overlay when login active) -->
+          <div class="slider-ui__pane slider-ui__pane--register">
+            <div class="slider-ui__pane-inner slider-ui__pane-inner--register">
+              <header class="slider-ui__header">
+                <ion-icon name="person-add-outline" class="slider-ui__header-icon" aria-hidden="true"></ion-icon>
+                <h2 class="slider-ui__title">Create Student Account</h2>
+                <p class="slider-ui__subtitle">Enter your Student ID to begin registration.</p>
+              </header>
+
+              <form class="auth-form auth-form--register" [formGroup]="adminRegisterForm" (ngSubmit)="onRegisterSubmit()">
+                <!-- Step 1: Enter Student ID -->
+                <div class="form-fields" *ngIf="registerStep === 'enter-id'">
+                  <div class="field-group">
+                    <div class="input-line input-line--dark">
+                      <ion-icon name="person-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="reg-student-id"
+                        type="text"
+                        formControlName="studentId"
+                        autocomplete="off"
+                        placeholder="Student ID" />
+                    </div>
+
+                    <p *ngIf="studentIdControl.invalid && studentIdControl.touched" class="field-error">
+                      Student ID is required.
+                    </p>
+                    <p *ngIf="studentIdLookupError" class="field-error">{{ studentIdLookupError }}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="btn-gradient"
+                    (click)="verifyStudentId()"
+                    [disabled]="studentIdControl.invalid">
+                    Verify Student ID
+                  </button>
+                </div>
+
+                <!-- Step 2: Confirm Student ID -->
+                <div class="form-fields" *ngIf="registerStep === 'confirm-id'">
+                  <p class="form-message form-message--confirm" role="status">
+                    The Student ID belongs to: <strong>{{ resolvedStudentName }}</strong>
+                  </p>
+
+                  <div class="form-actions-row">
+                    <button type="button" class="btn-outline" (click)="cancelStudentIdConfirmation()">
+                      Cancel
+                    </button>
+                    <button type="button" class="btn-gradient btn-gradient--inline" (click)="continueStudentIdConfirmation()">
+                      Continue
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Step 3: Registration fields -->
+                <div class="form-fields" *ngIf="registerStep === 'complete-registration'">
+                  <div class="field-group">
+                    <div class="input-line input-line--dark input-line--readonly">
+                      <ion-icon name="person-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="reg-student-id-confirmed"
+                        type="text"
+                        formControlName="studentId"
+                        readonly
+                        placeholder="Student ID" />
+                    </div>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="input-line input-line--dark">
+                      <ion-icon name="person-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="reg-full-name"
+                        type="text"
+                        formControlName="fullName"
+                        autocomplete="name"
+                        placeholder="Full Name" />
+                    </div>
+                    <p *ngIf="fullNameControl.invalid && fullNameControl.touched" class="field-error">
+                      Full name is required.
+                    </p>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="input-line input-line--dark">
+                      <ion-icon name="lock-closed-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="reg-password"
+                        [type]="showRegisterPassword ? 'text' : 'password'"
+                        formControlName="password"
+                        autocomplete="new-password"
+                        placeholder="Password (min 8 characters)" />
+                      <button type="button" class="input-line__toggle" (click)="toggleRegisterPassword()">
+                        {{ showRegisterPassword ? 'Hide' : 'Show' }}
+                      </button>
+                    </div>
+                    <p *ngIf="registerPasswordControl.invalid && registerPasswordControl.touched" class="field-error">
+                      Password must be at least 8 characters.
+                    </p>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="input-line input-line--dark">
+                      <ion-icon name="lock-closed-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="reg-confirm"
+                        type="password"
+                        formControlName="confirmPassword"
+                        autocomplete="new-password"
+                        placeholder="Confirm Password" />
+                    </div>
+                    <p *ngIf="registerConfirmPasswordControl.invalid && registerConfirmPasswordControl.touched" class="field-error">
+                      Confirm password (min 8 characters).
+                    </p>
+                    <p *ngIf="passwordsMismatch" class="field-error">
+                      Passwords do not match.
+                    </p>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="input-line input-line--dark">
+                      <ion-icon name="call-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="reg-phone"
+                        type="tel"
+                        formControlName="phone"
+                        autocomplete="tel"
+                        inputmode="tel"
+                        placeholder="Phone Number (e.g. 09171234567)" />
+                    </div>
+                    <p *ngIf="phoneControl.invalid && phoneControl.touched" class="field-error">
+                      Enter a valid Philippine mobile number (e.g. 09171234567).
+                    </p>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="input-line input-line--dark">
+                      <ion-icon name="person-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="reg-gmail"
+                        type="email"
+                        formControlName="gmail"
+                        autocomplete="email"
+                        placeholder="Gmail Address (@gmail.com)" />
+                    </div>
+                    <p *ngIf="registerEmailControl.invalid && registerEmailControl.touched" class="field-error">
+                      Enter a valid Gmail address (@gmail.com).
+                    </p>
+                  </div>
+
+                  <button
+                    type="submit"
+                    class="btn-gradient"
+                    [disabled]="adminRegisterForm.invalid || passwordsMismatch">
+                    Create Student Account
+                  </button>
+                  <p class="auth-form__legal-note">
+                    By creating an account, you agree to our Terms of Use and acknowledge our Privacy Policy and Data Privacy Notice.
+                  </p>
+                </div>
+
+                <p *ngIf="registerError" class="form-message form-message--error" role="alert">{{ registerError }}</p>
+                <p *ngIf="registerSuccess" class="form-message form-message--success" role="status">{{ registerSuccess }}</p>
+              </form>
+            </div>
+          </div>
+
+          <!-- Sign in form -->
+          <div class="slider-ui__pane slider-ui__pane--login">
+            <div class="slider-ui__pane-inner">
+              <header class="slider-ui__header">
+                <img class="form-brand" [src]="logoPath" alt="TrackIT" width="240" height="60" />
+                <h2 class="slider-ui__title">
+                  {{ showStudentProfileCompletion ? 'Complete your profile' : 'Welcome Back!' }}
+                </h2>
+                <p class="slider-ui__subtitle" *ngIf="!showStudentProfileCompletion">
+                  {{
+                    loginStep === 'identifier'
+                      ? 'Enter your Student ID, Gmail, or email to continue.'
+                      : 'Enter your password to sign in.'
+                  }}
+                </p>
+                <p class="slider-ui__subtitle" *ngIf="showStudentProfileCompletion">
+                  Welcome, <strong>{{ pendingStudent?.fullName }}</strong>. Add your Gmail and phone number to continue.
+                </p>
+              </header>
+
+              <form class="auth-form" [formGroup]="adminLoginForm" (ngSubmit)="onLoginFormSubmit()">
+                <div class="form-fields" *ngIf="!showStudentProfileCompletion">
+                  <div class="field-group" *ngIf="loginStep === 'identifier'">
+                    <div class="input-line input-line--dark">
+                      <ion-icon name="person-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="login-id"
+                        type="text"
+                        formControlName="loginId"
+                        autocomplete="username"
+                        placeholder="Student ID, Gmail, or email"
+                        [disabled]="emailChecking" />
+                    </div>
+                    <p *ngIf="loginIdControl.invalid && loginIdControl.touched" class="field-error">
+                      Enter your Student ID, Gmail, or email.
+                    </p>
+                    <p *ngIf="emailChecking" class="form-message form-message--checking" role="status">
+                      Verifying account...
+                    </p>
+                  </div>
+
+                  <ng-container *ngIf="loginStep === 'password'">
+                    <div class="field-group">
+                      <div
+                        class="input-line input-line--dark input-line--readonly input-line--email-back"
+                        role="button"
+                        tabindex="0"
+                        aria-label="Change sign-in ID"
+                        (click)="backToLoginIdentifier()"
+                        (keydown.enter)="backToLoginIdentifier()"
+                        (keydown.space)="backToLoginIdentifier(); $event.preventDefault()">
+                        <ion-icon name="person-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                        <input
+                          id="login-id-verified"
+                          type="text"
+                          [value]="verifiedLoginId"
+                          readonly
+                          tabindex="-1"
+                          aria-readonly="true" />
+                      </div>
+                    </div>
+
+                    <div class="field-group">
+                      <div class="input-line input-line--dark">
+                        <ion-icon name="lock-closed-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                        <input
+                          id="login-password"
+                          [type]="showPassword ? 'text' : 'password'"
+                          formControlName="password"
+                          autocomplete="current-password"
+                          placeholder="Password" />
+                        <button type="button" class="input-line__toggle" (click)="togglePassword()">
+                          {{ showPassword ? 'Hide' : 'Show' }}
+                        </button>
+                      </div>
+                      <p *ngIf="passwordControl.invalid && passwordControl.touched" class="field-error">
+                        Password must be at least 8 characters.
+                      </p>
+                    </div>
+                  </ng-container>
+                </div>
+
+                <div class="form-fields" *ngIf="showStudentProfileCompletion">
+                  <div class="field-group">
+                    <div class="input-line input-line--dark">
+                      <ion-icon name="person-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="complete-gmail"
+                        type="email"
+                        name="completeGmail"
+                        [(ngModel)]="completeGmail"
+                        [ngModelOptions]="{ standalone: true }"
+                        autocomplete="email"
+                        placeholder="Gmail (@gmail.com)"
+                        [required]="needsGmail" />
+                    </div>
+                    <p class="field-hint">Must be a valid &#64;gmail.com address.</p>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="input-line input-line--dark">
+                      <ion-icon name="call-outline" class="input-line__icon" aria-hidden="true"></ion-icon>
+                      <input
+                        id="complete-phone"
+                        type="tel"
+                        name="completePhone"
+                        [(ngModel)]="completePhone"
+                        [ngModelOptions]="{ standalone: true }"
+                        autocomplete="tel"
+                        inputmode="tel"
+                        placeholder="Phone number"
+                        [required]="needsPhone" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-row-meta" *ngIf="loginStep === 'password' && !showStudentProfileCompletion">
+                  <ion-checkbox
+                    *ngIf="loginAccountKind === 'staff'"
+                    formControlName="rememberMe"
+                    justify="start"
+                    labelPlacement="end"
+                    class="remember-checkbox remember-checkbox--dark">
+                    Remember me
+                  </ion-checkbox>
+                  <button type="button" class="link-forgot link-forgot--dark" (click)="onForgotPassword()">
+                    Forgot Password?
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  class="btn-gradient"
+                  [disabled]="
+                    showStudentProfileCompletion
+                      ? (needsGmail && !completeGmail.trim()) || (needsPhone && !completePhone.trim())
+                      : emailChecking ||
+                        (loginStep === 'identifier' ? loginIdControl.invalid : passwordControl.invalid)
+                  ">
+                  {{
+                    showStudentProfileCompletion
+                      ? 'Save & Continue'
+                      : loginStep === 'identifier'
+                        ? (emailChecking ? 'Checking...' : 'Continue')
+                        : 'Sign In'
+                  }}
+                </button>
+
+                <p class="auth-form__legal-note">
+                  By signing in, you agree to our Terms of Use and acknowledge our Privacy Policy and Data Privacy Notice.
+                </p>
+
+                <p *ngIf="loginError" class="form-message form-message--error" role="alert">{{ loginError }}</p>
+                <p *ngIf="completeError" class="form-message form-message--error" role="alert">{{ completeError }}</p>
+              </form>
+            </div>
+          </div>
+
+          <!-- Sliding red overlay panel -->
+          <div class="slider-ui__overlay-wrap">
+            <div class="slider-ui__overlay">
+              <div class="slider-ui__overlay-panel slider-ui__overlay-panel--left">
+                <h2 class="slider-ui__overlay-title">Welcome Back!</h2>
+                <p class="slider-ui__overlay-text">
+                  Already have an account? Sign in to continue managing TrackIT.
+                </p>
+                <button type="button" class="slider-ui__ghost-btn" (click)="showLogin()">
+                  Sign In
+                </button>
+              </div>
+              <div class="slider-ui__overlay-panel slider-ui__overlay-panel--right">
+                <h2 class="slider-ui__overlay-title">Hello, There!</h2>
+                <p class="slider-ui__overlay-text">
+                  Don't have an account? Sign up to register as a student.
+                </p>
+                <button type="button" class="slider-ui__ghost-btn" (click)="showRegister()">
+                  Sign Up
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <app-auth-legal-footer variant="dark"></app-auth-legal-footer>
+      </main>
+    </div>
+  </div>
+
+  <div class="forgot-overlay" *ngIf="showForgotPassword" (click)="closeForgotPassword()">
+    <div class="forgot-panel" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="forgot-title">
+      <div class="forgot-header">
+        <h2 id="forgot-title">{{ recoveryAudience === 'student' ? 'Reset password' : 'Recover account' }}</h2>
+        <button type="button" class="forgot-close" (click)="closeForgotPassword()" aria-label="Close">
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+
+      <div class="recovery-steps" aria-label="Recovery progress" *ngIf="recoveryAudience === 'staff'">
+        <span class="recovery-steps__item" [class.recovery-steps__item--active]="recoveryStep === 'identify'" [class.recovery-steps__item--done]="recoveryStep !== 'identify'">1. Account</span>
+        <span class="recovery-steps__item" [class.recovery-steps__item--active]="recoveryStep === 'verify'" [class.recovery-steps__item--done]="recoveryStep === 'reset' || recoveryStep === 'done'">2. Verify</span>
+        <span class="recovery-steps__item" [class.recovery-steps__item--active]="recoveryStep === 'reset'" [class.recovery-steps__item--done]="recoveryStep === 'done'">3. Reset</span>
+      </div>
+
+      <ng-container *ngIf="recoveryAudience === 'staff'" [ngSwitch]="recoveryStep">
+        <ng-container *ngSwitchCase="'identify'">
+          <p class="forgot-desc">
+            Enter your <strong>admin email</strong> or the <strong>phone number</strong> registered with the school office.
+          </p>
+          <p class="forgot-desc forgot-desc--note">
+            Test main admin: <strong>renazmi29@gmail.com</strong> → verify with <strong>{{ adminAuth.defaultRecoveryPhone }}</strong>
+          </p>
+          <div class="forgot-form">
+            <label class="field-label" for="recovery-input">Admin email or phone</label>
+            <input
+              id="recovery-input"
+              type="text"
+              class="field-input"
+              [(ngModel)]="recoveryEmailOrUserOrPhone"
+              name="recoveryInput"
+              placeholder="e.g. admin@school.edu or 09XXXXXXXXX"
+              (keyup.enter)="submitRecoveryIdentify()" />
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'verify'">
+          <p class="forgot-desc">
+            Account found for <strong>{{ recoveryDisplayName }}</strong> ({{ recoveryAccountEmail }}).
+            Confirm your identity with the phone number on file.
+          </p>
+          <div class="forgot-hints" *ngIf="recoveryMaskedPhone || recoveryMaskedSecondaryPhone">
+            <p *ngIf="recoveryMaskedPhone">Registered phone: <strong>{{ recoveryMaskedPhone }}</strong></p>
+            <p *ngIf="recoveryMaskedSecondaryPhone">Alternate phone: <strong>{{ recoveryMaskedSecondaryPhone }}</strong></p>
+          </div>
+          <div class="forgot-form">
+            <label class="field-label" for="recovery-contact">Phone number</label>
+            <input
+              id="recovery-contact"
+              type="tel"
+              class="field-input"
+              [(ngModel)]="recoveryContact"
+              name="recoveryContact"
+              placeholder="Enter full phone number on file"
+              (keyup.enter)="submitRecoveryVerify()" />
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'reset'">
+          <p class="forgot-desc">
+            Identity verified. Create a new password for <strong>{{ recoveryDisplayName }}</strong>.
+          </p>
+          <p class="forgot-desc forgot-desc--note">
+            Password must be at least 8 characters and include uppercase, lowercase, a number, and a symbol.
+          </p>
+          <div class="forgot-form">
+            <label class="field-label" for="recovery-new-password">New password</label>
+            <div class="recovery-password-row">
+              <input
+                id="recovery-new-password"
+                class="field-input"
+                [type]="recoveryShowNewPassword ? 'text' : 'password'"
+                [(ngModel)]="recoveryNewPassword"
+                name="recoveryNewPassword"
+                placeholder="New password"
+                autocomplete="new-password" />
+              <button type="button" class="recovery-toggle" (click)="recoveryShowNewPassword = !recoveryShowNewPassword">
+                {{ recoveryShowNewPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            <label class="field-label" for="recovery-confirm-password">Confirm password</label>
+            <div class="recovery-password-row">
+              <input
+                id="recovery-confirm-password"
+                class="field-input"
+                [type]="recoveryShowConfirmPassword ? 'text' : 'password'"
+                [(ngModel)]="recoveryConfirmPassword"
+                name="recoveryConfirmPassword"
+                placeholder="Confirm password"
+                autocomplete="new-password"
+                (keyup.enter)="submitRecoveryReset()" />
+              <button type="button" class="recovery-toggle" (click)="recoveryShowConfirmPassword = !recoveryShowConfirmPassword">
+                {{ recoveryShowConfirmPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'done'">
+          <p class="forgot-desc forgot-desc--success">{{ recoverySuccess }}</p>
+        </ng-container>
+      </ng-container>
+
+      <ng-container *ngIf="recoveryAudience === 'student'" [ngSwitch]="recoveryStep">
+        <ng-container *ngSwitchCase="'identify'">
+          <p class="forgot-desc">
+            Enter your <strong>Student ID</strong> to start resetting your password.
+          </p>
+          <div class="forgot-form">
+            <label class="field-label" for="recovery-student-id">Student ID</label>
+            <input
+              id="recovery-student-id"
+              type="text"
+              class="field-input"
+              [(ngModel)]="recoveryStudentId"
+              name="recoveryStudentId"
+              placeholder="Your Student ID"
+              (keyup.enter)="submitStudentRecoveryIdentify()" />
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'verify'">
+          <p class="forgot-desc">
+            Account found for <strong>{{ recoveryDisplayName }}</strong>. Confirm your identity using the Gmail or phone number on your account.
+          </p>
+          <div class="forgot-hints" *ngIf="recoveryMaskedGmail || recoveryMaskedPhone">
+            <p *ngIf="recoveryMaskedGmail">Registered Gmail: <strong>{{ recoveryMaskedGmail }}</strong></p>
+            <p *ngIf="recoveryMaskedPhone">Registered phone: <strong>{{ recoveryMaskedPhone }}</strong></p>
+          </div>
+          <div class="forgot-form">
+            <label class="field-label" for="recovery-student-contact">Gmail or phone number</label>
+            <input
+              id="recovery-student-contact"
+              type="text"
+              class="field-input"
+              [(ngModel)]="recoveryContact"
+              name="recoveryStudentContact"
+              placeholder="Enter full Gmail or phone on file"
+              (keyup.enter)="submitStudentRecoveryVerify()" />
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'reset'">
+          <p class="forgot-desc">
+            Identity verified. Create a new password for <strong>{{ recoveryDisplayName }}</strong>.
+          </p>
+          <div class="forgot-form">
+            <label class="field-label" for="recovery-student-new-password">New password</label>
+            <div class="recovery-password-row">
+              <input
+                id="recovery-student-new-password"
+                class="field-input"
+                [type]="recoveryShowNewPassword ? 'text' : 'password'"
+                [(ngModel)]="recoveryNewPassword"
+                name="recoveryStudentNewPassword"
+                placeholder="Min 8 characters"
+                autocomplete="new-password" />
+              <button type="button" class="recovery-toggle" (click)="recoveryShowNewPassword = !recoveryShowNewPassword">
+                {{ recoveryShowNewPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            <label class="field-label" for="recovery-student-confirm-password">Confirm password</label>
+            <div class="recovery-password-row">
+              <input
+                id="recovery-student-confirm-password"
+                class="field-input"
+                [type]="recoveryShowConfirmPassword ? 'text' : 'password'"
+                [(ngModel)]="recoveryConfirmPassword"
+                name="recoveryStudentConfirmPassword"
+                placeholder="Re-enter password"
+                autocomplete="new-password"
+                (keyup.enter)="submitStudentRecoveryReset()" />
+              <button type="button" class="recovery-toggle" (click)="recoveryShowConfirmPassword = !recoveryShowConfirmPassword">
+                {{ recoveryShowConfirmPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'done'">
+          <p class="forgot-desc forgot-desc--success">{{ recoverySuccess }}</p>
+        </ng-container>
+      </ng-container>
+
+      <p *ngIf="recoveryError" class="field-error field-error--block" role="alert">{{ recoveryError }}</p>
+
+      <div class="forgot-actions">
+        <ng-container *ngIf="recoveryAudience === 'staff'" [ngSwitch]="recoveryStep">
+          <ng-container *ngSwitchCase="'identify'">
+            <button type="button" class="forgot-btn forgot-btn--cancel" (click)="closeForgotPassword()">Cancel</button>
+            <button type="button" class="forgot-btn forgot-btn--submit" (click)="submitRecoveryIdentify()">Continue</button>
+          </ng-container>
+          <ng-container *ngSwitchCase="'verify'">
+            <button type="button" class="forgot-btn forgot-btn--cancel" (click)="recoveryStep = 'identify'">Back</button>
+            <button type="button" class="forgot-btn forgot-btn--submit" (click)="submitRecoveryVerify()">Verify</button>
+          </ng-container>
+          <ng-container *ngSwitchCase="'reset'">
+            <button type="button" class="forgot-btn forgot-btn--cancel" (click)="recoveryStep = 'verify'">Back</button>
+            <button
+              type="button"
+              class="forgot-btn forgot-btn--submit"
+              [disabled]="recoveryNewPassword.length < 8 || recoveryConfirmPassword.length < 8"
+              (click)="submitRecoveryReset()">
+              Reset password
+            </button>
+          </ng-container>
+          <ng-container *ngSwitchCase="'done'">
+            <button type="button" class="forgot-btn forgot-btn--submit forgot-btn--full" (click)="finishRecoveryAndLogin()">
+              Back to sign in
+            </button>
+          </ng-container>
+        </ng-container>
+
+        <ng-container *ngIf="recoveryAudience === 'student'" [ngSwitch]="recoveryStep">
+          <ng-container *ngSwitchCase="'identify'">
+            <button type="button" class="forgot-btn forgot-btn--cancel" (click)="closeForgotPassword()">Cancel</button>
+            <button type="button" class="forgot-btn forgot-btn--submit" (click)="submitStudentRecoveryIdentify()">Continue</button>
+          </ng-container>
+          <ng-container *ngSwitchCase="'verify'">
+            <button type="button" class="forgot-btn forgot-btn--cancel" (click)="recoveryStep = 'identify'">Back</button>
+            <button type="button" class="forgot-btn forgot-btn--submit" (click)="submitStudentRecoveryVerify()">Verify</button>
+          </ng-container>
+          <ng-container *ngSwitchCase="'reset'">
+            <button type="button" class="forgot-btn forgot-btn--cancel" (click)="recoveryStep = 'verify'">Back</button>
+            <button
+              type="button"
+              class="forgot-btn forgot-btn--submit"
+              [disabled]="recoveryNewPassword.length < 8 || recoveryConfirmPassword.length < 8"
+              (click)="submitStudentRecoveryReset()">
+              Reset password
+            </button>
+          </ng-container>
+          <ng-container *ngSwitchCase="'done'">
+            <button type="button" class="forgot-btn forgot-btn--submit forgot-btn--full" (click)="finishRecoveryAndLogin()">
+              Back to sign in
+            </button>
+          </ng-container>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</ion-content>

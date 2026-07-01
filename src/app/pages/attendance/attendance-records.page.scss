@@ -1,0 +1,351 @@
+@use './attendance-shared' as attendance;
+
+.admin-login-page.admin-attendance-records {
+  @include attendance.attendance-page-shell();
+
+  .admin-login-wrapper {
+    background: #f8f9fb;
+  }
+
+  .attendance-accordion {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .acc-item {
+    border: 1px solid var(--ti-border);
+    border-radius: 12px;
+    background: var(--ti-surface);
+    overflow: hidden;
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+
+    &--event {
+      border-radius: 14px;
+    }
+
+    &--open.acc-item--event {
+      box-shadow: 0 4px 20px rgba(10, 15, 26, 0.06);
+      border-color: rgba(229, 57, 53, 0.22);
+    }
+
+    &--group,
+    &--sub {
+      border: none;
+      border-radius: 10px;
+      background: var(--ti-bg-subtle);
+      margin-bottom: 8px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    &--sub {
+      background: var(--ti-surface);
+      border: 1px solid var(--ti-border);
+      margin-left: 12px;
+    }
+  }
+
+  .acc-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: none;
+    background: transparent;
+    color: var(--ti-text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease;
+
+    &:hover {
+      background: rgba(229, 57, 53, 0.04);
+    }
+
+    &--event {
+      padding: 18px 20px;
+      flex-wrap: wrap;
+    }
+
+    &--group {
+      padding: 12px 14px;
+    }
+
+    &--sub {
+      padding: 10px 12px;
+    }
+
+    &__chevron {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      color: var(--ti-text-muted);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease;
+
+      ion-icon {
+        font-size: 1rem;
+      }
+
+      &--open {
+        transform: rotate(0deg);
+        color: var(--ti-red);
+      }
+
+      &:not(&--open) {
+        transform: rotate(-90deg);
+      }
+    }
+
+    &__main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    &__title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ti-text);
+      line-height: 1.3;
+    }
+
+    &__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--ti-text-secondary);
+
+      ion-icon {
+        font-size: 0.95rem;
+        color: var(--ti-text-muted);
+      }
+    }
+
+    &__meta-sep {
+      opacity: 0.5;
+    }
+
+    &__icon {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+
+      ion-icon {
+        font-size: 1.15rem;
+      }
+
+      &--officers {
+        background: rgba(229, 57, 53, 0.1);
+        color: var(--ti-red);
+      }
+
+      &--students {
+        background: rgba(15, 23, 42, 0.06);
+        color: var(--ti-text);
+      }
+    }
+
+    &__label {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--ti-text);
+    }
+
+    &__badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-left: auto;
+    }
+  }
+
+  .acc-badge {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    background: var(--ti-bg-subtle);
+    color: var(--ti-text-secondary);
+    border: 1px solid var(--ti-border);
+    white-space: nowrap;
+
+    &--officers,
+    &--present {
+      background: rgba(10, 15, 26, 0.06);
+      color: var(--ti-text);
+      border-color: rgba(10, 15, 26, 0.14);
+    }
+
+    &--students {
+      background: rgba(10, 15, 26, 0.06);
+      color: var(--ti-text);
+      border-color: rgba(10, 15, 26, 0.14);
+    }
+
+    &--sm {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+    }
+  }
+
+  .acc-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &--open {
+      grid-template-rows: 1fr;
+    }
+
+    &--nested {
+      .acc-panel__inner {
+        padding-top: 0;
+      }
+    }
+
+    &__inner {
+      overflow: hidden;
+      min-height: 0;
+      padding: 0 16px 0;
+
+      &--event {
+        padding: 0 14px 14px;
+      }
+
+      &--table {
+        padding: 0 12px 12px;
+      }
+    }
+  }
+
+  .acc-panel--open > .acc-panel__inner {
+    padding-bottom: 14px;
+
+    &.acc-panel__inner--event {
+      padding-bottom: 14px;
+    }
+
+    &.acc-panel__inner--table {
+      padding-bottom: 12px;
+    }
+  }
+
+  .acc-sub-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 10px;
+    border-bottom: 1px solid transparent;
+
+    .acc-trigger--sub {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .btn-download-excel {
+      flex-shrink: 0;
+      margin: 4px 0;
+    }
+  }
+
+  .acc-item--sub.acc-item--open .acc-sub-row {
+    border-bottom-color: var(--ti-border);
+  }
+
+  .acc-empty {
+    margin: 8px 12px 12px;
+    padding: 12px 14px;
+    font-size: 0.88rem;
+    color: var(--ti-text-muted);
+    background: var(--ti-surface);
+    border-radius: 8px;
+    border: 1px dashed var(--ti-border);
+  }
+
+  .btn-download-excel {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(229, 57, 53, 0.35);
+    background: var(--ti-surface);
+    color: var(--ti-red);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    white-space: nowrap;
+
+    ion-icon {
+      font-size: 1rem;
+      color: var(--ti-red);
+    }
+
+    &:hover:not(:disabled) {
+      background: rgba(229, 57, 53, 0.08);
+      border-color: rgba(229, 57, 53, 0.5);
+      color: var(--ti-red);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  .students-table--compact {
+    font-size: 0.86rem;
+
+    th,
+    td {
+      padding: 10px 12px;
+    }
+  }
+
+  .selfie-thumb--sm {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+  }
+
+  .officers-table {
+    .cell-officer--profile {
+      gap: 12px;
+    }
+
+    .officer-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--ti-border);
+      flex-shrink: 0;
+    }
+
+    .officer-name {
+      font-weight: 600;
+      color: var(--ti-text);
+    }
+  }
+}

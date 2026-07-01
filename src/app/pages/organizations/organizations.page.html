@@ -1,0 +1,13 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-organizations">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="organizations"></app-admin-top-nav>
+
+      <main class="admin-shell__body org-directory">
+        <app-organization-officers-panel
+          [showOuterCollapse]="false"
+          [defaultExpanded]="true"></app-organization-officers-panel>
+      </main>
+    </div>
+  </div>
+</ion-content>

@@ -1,0 +1,159 @@
+// Global dark-mode fixes for admin pages using hardcoded light colors
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ion-background-color: var(--ti-bg);
+  --ion-text-color: var(--ti-text);
+  --ion-toolbar-background: var(--ti-surface);
+  --ion-toolbar-color: var(--ti-text);
+  --ion-item-background: var(--ti-surface);
+  --ion-item-color: var(--ti-text);
+  --ion-card-background: var(--ti-surface);
+
+  .admin-login-page .admin-login-wrapper {
+    background: var(--ti-bg) !important;
+  }
+
+  .admin-login-page.admin-dashboard .admin-login-wrapper {
+    background: var(--ti-bg) !important;
+  }
+
+  .admin-login-wrapper {
+    background:
+      radial-gradient(ellipse 80% 50% at 100% 0%, rgba(229, 57, 53, 0.14), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 0% 100%, rgba(241, 245, 249, 0.04), transparent 50%),
+      var(--ti-bg) !important;
+  }
+
+  .bg-layers {
+    opacity: 0.22;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 39px,
+        rgba(241, 245, 249, 0.03) 39px,
+        rgba(241, 245, 249, 0.03) 40px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 39px,
+        rgba(241, 245, 249, 0.03) 39px,
+        rgba(241, 245, 249, 0.03) 40px
+      );
+  }
+
+  .connection {
+    stroke: rgba(241, 245, 249, 0.06);
+  }
+
+  .connection:nth-child(odd),
+  .connection--hub {
+    stroke: rgba(229, 57, 53, 0.2);
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea,
+  .settings-input,
+  .form-input,
+  .accounts-input,
+  .officers-input {
+    background: var(--ti-surface);
+    color: var(--ti-text);
+    border-color: var(--ti-border);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ti-text-muted);
+  }
+
+  table,
+  .accounts-table,
+  .officers-table,
+  .ranking-table,
+  .reports-table,
+  .attendance-table {
+    color: var(--ti-text);
+
+    th {
+      background: var(--ti-bg-subtle) !important;
+      color: var(--ti-text) !important;
+      border-color: var(--ti-border) !important;
+    }
+
+    td {
+      border-color: var(--ti-border) !important;
+      color: var(--ti-text);
+    }
+
+    tr:nth-child(even) td,
+    tbody tr:hover td {
+      background: var(--ti-bg-subtle);
+    }
+  }
+
+  .modal-overlay,
+  .logout-confirm-overlay,
+  .report-modal-overlay,
+  .view-section-overlay,
+  .remove-section-overlay,
+  .settings-dialog-overlay,
+  .admin-top-nav__logout-overlay,
+  .voting-modal-backdrop {
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  .password-rules__item--pending {
+    color: var(--ti-text-muted) !important;
+  }
+
+  .security-warning {
+    background: rgba(234, 179, 8, 0.14);
+    border-color: rgba(234, 179, 8, 0.35);
+
+    p {
+      color: #fde68a;
+    }
+
+    ion-icon {
+      color: #fbbf24;
+    }
+  }
+
+  .admin-login-page.admin-activity-log-page {
+    .audit-row--head {
+      background: linear-gradient(180deg, var(--ti-bg-subtle), var(--ti-bg-muted)) !important;
+      color: var(--ti-text-secondary) !important;
+      border-bottom-color: var(--ti-border) !important;
+    }
+  }
+
+  .admin-login-page.admin-voting-page {
+    .voting-add-candidate input,
+    .voting-add-candidate textarea,
+    .ballot-field input,
+    .ballot-field select,
+    .ballot-field textarea,
+    .voting-detail__org select,
+    .voting-custom-position input,
+    .voting-custom-position__row input,
+    .voting-form-fields input,
+    .voting-form-fields select,
+    .voting-form-fields textarea {
+      background: var(--ti-surface);
+      color: var(--ti-text);
+      border-color: var(--ti-border);
+    }
+
+    .voting-modal {
+      box-shadow: var(--ti-shadow-lg);
+    }
+
+    .quick-slate-import__sample th {
+      background: var(--ti-bg-muted);
+    }
+  }
+}

@@ -1,0 +1,113 @@
+/* Top-navigation shell — internal admin pages only */
+html:has(.admin-login-page .admin-shell),
+html:has(.admin-login-page .admin-shell) body {
+  overflow: hidden;
+  height: 100%;
+  max-width: 100%;
+}
+
+.admin-login-page:has(.admin-shell) {
+  display: block;
+  height: 100%;
+
+  ion-content {
+    --padding-start: 0;
+    --padding-end: 0;
+    --padding-top: 0;
+    --padding-bottom: 0;
+    --overflow: hidden;
+
+    &::part(scroll) {
+      overflow: hidden;
+    }
+  }
+
+  ion-content::part(background) {
+    width: 100%;
+  }
+
+  .admin-login-wrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    background: var(--ti-bg);
+  }
+
+  .admin-shell,
+  .split-layout,
+  .dashboard-layout {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  .admin-shell__body,
+  .dashboard-main,
+  .officers-main,
+  .ranking-main,
+  .page-main {
+    flex: 1;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 24px clamp(20px, 2vw, 36px) 40px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  @media (max-width: 768px) {
+    .admin-shell__body,
+    .dashboard-main,
+    .officers-main,
+    .ranking-main,
+    .page-main {
+      padding: 16px 12px max(24px, env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (max-width: 480px) {
+    .admin-shell__body,
+    .dashboard-main,
+    .officers-main,
+    .ranking-main,
+    .page-main {
+      padding: 14px 10px max(20px, env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (max-width: 390px) {
+    .admin-shell__body,
+    .dashboard-main,
+    .officers-main,
+    .ranking-main,
+    .page-main {
+      padding:
+        12px
+        max(8px, env(safe-area-inset-right))
+        max(18px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+    }
+  }
+}

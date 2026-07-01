@@ -1,0 +1,9 @@
+@use './events-shared' as events;
+
+.admin-login-page.admin-events-list {
+  @include events.events-page-shell();
+
+  .admin-login-wrapper {
+    background: #f8f9fb;
+  }
+}

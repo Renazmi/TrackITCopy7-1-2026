@@ -1,0 +1,17 @@
+FromEntity,ToEntity,RelationshipName,FromCardinality,ToCardinality,Description
+Organization,Officer,has_officers,1,N,One organization has many officers
+Officer,Organization,belongs_to_organization,N,1,Officer belongs to one organization
+Event,Officer,assigned_officers,M,N,Events can have many assigned officers; officers can be assigned to many events (via assignedOfficerIds)
+Officer,Report,submits_reports,1,N,One officer can submit many reports
+Report,Officer,submitted_by,N,1,Report is submitted by one officer
+Report,Event,optional_event_link,N,0..1,Report may optionally link to one event
+Event,OfficerAttendanceRecord,has_officer_attendance,1,N,One event has many officer attendance records
+Officer,OfficerAttendanceRecord,has_attendance_records,1,N,One officer has many attendance records (per event)
+OfficerAttendanceRecord,Event,for_event,N,1,Record is for one event
+OfficerAttendanceRecord,Officer,for_officer,N,1,Record is for one officer
+Event,AttendeeAttendanceRecord,has_attendee_attendance,1,N,One event has many attendee (student) attendance records
+AttendeeAttendanceRecord,Event,for_event,N,1,Record is for one event
+Section,RosterStudent,has_students,1,N,Roster students are grouped by section (logical; section code on RosterStudent)
+ChatParticipant,ChatMessage,sends_messages,1,N,Participant sends many messages (admin or officer)
+ChatMessage,ChatParticipant,sent_by,N,1,Message is sent by one participant
+ChatMessage,ChatParticipant,mentions,N,M,Message can mention many participants (mentionedIds)

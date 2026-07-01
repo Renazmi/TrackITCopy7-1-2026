@@ -1,0 +1,488 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-students-page students-page-shell admin-students-page__content">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="students"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon name="school-outline" class="header-icon"></ion-icon>
+              Students
+            </h1>
+            <p>Manage year levels and sections, import student lists, and maintain enrollment records.</p>
+          </div>
+        </header>
+
+        <section class="page-content">
+          <div class="students-summary">
+            <div class="students-stat">
+              <span class="students-stat__value">{{ totalSections }}</span>
+              <span class="students-stat__label">Sections</span>
+            </div>
+            <div class="students-stat">
+              <span class="students-stat__value">{{ totalEnrolledStudents }}</span>
+              <span class="students-stat__label">Total students</span>
+            </div>
+          </div>
+
+          <div class="students-layout">
+            <!-- Year & Section management -->
+            <div class="students-panel students-panel--sections">
+              <div class="students-panel__header">
+                <div>
+                  <h2 class="students-panel__title">
+                    <ion-icon name="school-outline" aria-hidden="true"></ion-icon>
+                    Year &amp; Section
+                  </h2>
+                  <p class="students-panel__desc">
+                    Each section stores students (name and student ID). Removing a section deletes all student records for that class and clears related attendance data.
+                  </p>
+                </div>
+                <button type="button" class="btn-add-section" (click)="openAddSectionForm()" *ngIf="!showAddSectionForm">
+                  <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+                  <span>Add year &amp; section</span>
+                </button>
+              </div>
+
+              @if (showAddSectionForm) {
+                <div class="add-section-card">
+                  <h3 class="add-section-card__title">New section</h3>
+                  <div class="add-section-card__fields">
+                    <div class="field">
+                      <label for="new-section-year">Year level</label>
+                      <input
+                        id="new-section-year"
+                        type="text"
+                        [(ngModel)]="newSectionYear"
+                        name="newSectionYear"
+                        placeholder="1–9 only"
+                        inputmode="numeric"
+                        pattern="[0-9]"
+                        maxlength="1"
+                        autocomplete="off"
+                        (input)="onYearLevelInput($event)" />
+                    </div>
+                    <div class="field">
+                      <label for="new-section-letter">Section</label>
+                      <input
+                        id="new-section-letter"
+                        type="text"
+                        [(ngModel)]="newSectionLetter"
+                        name="newSectionLetter"
+                        placeholder="e.g. A, D"
+                        inputmode="text"
+                        pattern="[A-Za-z]"
+                        maxlength="1"
+                        autocomplete="off"
+                        (input)="onSectionLetterInput($event)" />
+                    </div>
+                    <div class="field field--preview">
+                      <span class="field__label">Preview</span>
+                      <span class="section-preview-code">{{ pendingAddCode || '—' }}</span>
+                    </div>
+                  </div>
+                  @if (addSectionError) {
+                    <p class="form-error">{{ addSectionError }}</p>
+                  }
+                  <div class="add-section-card__actions">
+                    <button type="button" class="btn-secondary" (click)="closeAddSectionForm()">Cancel</button>
+                    <button type="button" class="btn-primary" (click)="requestAddSection()" [disabled]="!pendingAddCode">
+                      Add {{ pendingAddCode || 'section' }}
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <div class="section-search">
+                <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                <input
+                  type="search"
+                  [(ngModel)]="sectionSearch"
+                  name="sectionSearch"
+                  placeholder="Search section (e.g. 4D)..." />
+              </div>
+
+              <div class="year-groups">
+                @for (group of getSectionsByYear(); track group.year) {
+                  <div class="year-group" [class.year-group--open]="isYearExpanded(group.year)">
+                    <button
+                      type="button"
+                      class="year-group__header"
+                      [attr.aria-expanded]="isYearExpanded(group.year)"
+                      (click)="toggleYear(group.year)">
+                      <span
+                        class="year-group__chevron"
+                        [class.year-group__chevron--open]="isYearExpanded(group.year)">
+                        <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                      </span>
+                      <span class="year-group__label">{{ getYearLevelLabel(group.year) }}</span>
+                      <span class="year-group__meta">
+                        {{ group.sections.length }} section{{ group.sections.length === 1 ? '' : 's' }}
+                        · {{ getYearStudentCount(group.year) }} total student{{ getYearStudentCount(group.year) === 1 ? '' : 's' }}
+                      </span>
+                    </button>
+
+                    @if (isYearExpanded(group.year)) {
+                      <div class="section-cards">
+                        @for (s of group.sections; track s.code) {
+                          <div class="section-card" [class.section-card--open]="isSectionExpanded(s.code)">
+                            <div class="section-card__header">
+                              <button
+                                type="button"
+                                class="section-card__expand"
+                                [attr.aria-expanded]="isSectionExpanded(s.code)"
+                                (click)="toggleSectionExpanded(s.code, group.year)">
+                              <span class="section-card__chevron" [class.section-card__chevron--open]="isSectionExpanded(s.code)">
+                                <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                              </span>
+                              <span class="section-card__code">{{ s.code }}</span>
+                              <span class="section-card__count">
+                                <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+                                {{ getStudentCount(s.code) }} total student{{ getStudentCount(s.code) === 1 ? '' : 's' }}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              class="section-card__remove"
+                              (click)="openRemoveSectionConfirm(s.code, $event)"
+                              title="Remove section {{ s.code }}">
+                              <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                              <span>Remove</span>
+                            </button>
+                          </div>
+
+                          @if (isSectionExpanded(s.code)) {
+                            <div class="section-card__body">
+                              @if (getStudentCount(s.code) > 0) {
+                                <div class="student-list-preview">
+                                  <table class="student-list-table">
+                                    <thead>
+                                      <tr>
+                                        <th>Name</th>
+                                        <th>Student ID</th>
+                                        <th>Account</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      @for (student of getSectionStudentRows(s.code); track student.studentId) {
+                                        <tr>
+                                          <td>{{ student.name }}</td>
+                                          <td>{{ student.studentId }}</td>
+                                          <td>
+                                            <span
+                                              class="account-badge"
+                                              [class.account-badge--registered]="student.hasAccount"
+                                              [class.account-badge--none]="!student.hasAccount">
+                                              {{ student.hasAccount ? 'Registered' : 'Not registered' }}
+                                            </span>
+                                          </td>
+                                        </tr>
+                                      }
+                                    </tbody>
+                                  </table>
+                                </div>
+                              } @else {
+                                <p class="student-list-empty">No students in section {{ s.code }} yet.</p>
+                              }
+
+                              <div class="section-upload">
+                                <p class="section-upload__label">Import student list for {{ s.code }}</p>
+                                <input
+                                  type="file"
+                                  accept=".xlsx,.xls"
+                                  class="excel-input"
+                                  [id]="'excel-upload-' + s.code"
+                                  (change)="onSectionExcelSelected($event, s.code)"
+                                  [disabled]="excelUploading" />
+                                <label [for]="'excel-upload-' + s.code" class="excel-upload-btn" [class.excel-upload-btn--disabled]="excelUploading">
+                                  <ion-icon name="document-attach-outline" aria-hidden="true"></ion-icon>
+                                  {{ excelUploading && excelSectionCode === s.code ? 'Importing…' : 'Import Excel (.xlsx)' }}
+                                </label>
+                                <p class="section-upload__hint">Columns: <strong>Name</strong>, <strong>Student ID</strong></p>
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
+                      </div>
+                    }
+                  </div>
+                } @empty {
+                  <p class="no-sections">No sections match your search.</p>
+                }
+              </div>
+            </div>
+
+            <!-- Bulk import panel -->
+            <div class="students-panel students-panel--upload">
+              <h2 class="students-panel__title">
+                <ion-icon name="document-attach-outline" aria-hidden="true"></ion-icon>
+                Import students
+              </h2>
+              <p class="students-panel__desc">
+                Upload one or more Excel files at once. Each file is assigned to a year level and section based on its filename.
+              </p>
+
+              <div class="quick-upload">
+                <input
+                  #bulkFileInput
+                  type="file"
+                  accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                  class="bulk-file-input"
+                  multiple
+                  (change)="onBulkExcelSelected($event)"
+                  [disabled]="excelUploading" />
+                <button
+                  type="button"
+                  class="excel-upload-btn excel-upload-btn--lg"
+                  [class.excel-upload-btn--disabled]="excelUploading"
+                  [disabled]="excelUploading"
+                  (click)="bulkFileInput.click()">
+                  <ion-icon name="document-attach-outline" aria-hidden="true"></ion-icon>
+                  {{ excelUploading ? 'Importing…' : 'Choose Excel files' }}
+                </button>
+                <p class="quick-upload__hint">
+                  Filename format: <strong>First Year 1A.xlsx</strong>, <strong>Second Year 2A.xlsx</strong>, etc.
+                </p>
+              </div>
+
+              @if (bulkUploadFailures.length > 0) {
+                <div #bulkImportFeedback class="bulk-upload-alert" role="alert" aria-live="assertive">
+                  <div class="bulk-upload-alert__header">
+                    <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+                    <span>
+                      @if (bulkUploadFailures.length > 1) {
+                        {{ bulkUploadFailures.length }} files not imported
+                      } @else {
+                        File not imported
+                      }
+                    </span>
+                    <button type="button" class="bulk-upload-alert__dismiss" (click)="clearExcelResult()" aria-label="Dismiss">×</button>
+                  </div>
+
+                  @for (failure of bulkUploadFailures; track $index) {
+                    <div class="import-failure-card">
+                      <p class="import-failure-card__name">{{ failure.fileName }}</p>
+                      @for (issue of failure.issues; track issue) {
+                        <p class="import-failure-card__issue">{{ issue }}</p>
+                      }
+                      <p class="import-failure-card__req-label">Required for import:</p>
+                      <ul class="import-failure-card__req-list">
+                        @for (req of failure.requirements; track req) {
+                          <li>{{ req }}</li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (bulkUploadSuccesses.length > 0) {
+                <div class="import-feedback import-feedback--panel import-feedback--success" role="status">
+                  <button type="button" class="import-feedback__dismiss" (click)="clearExcelResult()" aria-label="Dismiss">×</button>
+                  <p class="import-feedback__title">
+                    <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+                    @if (bulkUploadSuccesses.length > 1) {
+                      {{ bulkUploadSuccesses.length }} files imported successfully
+                    } @else {
+                      File imported successfully
+                    }
+                  </p>
+                  <ul class="import-feedback__success-list">
+                    @for (item of bulkUploadSuccesses; track item.fileName) {
+                      <li>
+                        <strong>{{ item.fileName }}</strong>
+                        → Section {{ item.sectionCode }} ({{ item.studentCount }} student{{ item.studentCount === 1 ? '' : 's' }})
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              <div class="upload-tips">
+                <h3>Excel format</h3>
+                <ul>
+                  <li>Select multiple files in one upload — each file goes to its own section</li>
+                  <li>Filename must match: <strong>First Year 1A.xlsx</strong> → First Year, Section 1A</li>
+                  <li>First sheet only — one row per student</li>
+                  <li>Required columns: <strong>Name</strong>, <strong>Student ID</strong></li>
+                  <li>Missing sections are created automatically from the filename</li>
+                  <li>Re-importing replaces all students currently in that section</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Bulk import rejected (wrong filename / invalid file) -->
+  @if (bulkRejectModalOpen && bulkUploadFailures.length > 0) {
+    <div class="setup-modal-overlay students-page-shell__overlay" (click)="closeBulkRejectModal()">
+      <div class="setup-modal setup-modal--import setup-modal--reject" (click)="$event.stopPropagation()">
+        <div class="setup-modal__header setup-modal__header--danger">
+          <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+          <h3>
+            @if (bulkUploadFailures.length > 1) {
+              {{ bulkUploadFailures.length }} files not imported
+            } @else {
+              File not imported
+            }
+          </h3>
+        </div>
+        <div class="setup-modal__body">
+          <p class="setup-modal__note">
+            @if (bulkUploadFailures.length > 1) {
+              The selected files could not be imported. Fix each filename or Excel file, then try again.
+            } @else {
+              The selected file could not be imported. Fix the filename or Excel columns, then try again.
+            }
+          </p>
+
+          @for (failure of bulkUploadFailures; track $index) {
+            <div class="import-failure-card import-failure-card--compact">
+              <p class="import-failure-card__name">{{ failure.fileName }}</p>
+              @for (issue of failure.issues; track issue) {
+                <p class="import-failure-card__issue">{{ issue }}</p>
+              }
+              <p class="import-failure-card__req-label">Required for import:</p>
+              <ul class="import-failure-card__req-list">
+                @for (req of failure.requirements; track req) {
+                  <li>{{ req }}</li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+        <div class="setup-modal__actions">
+          <button type="button" class="btn-primary" (click)="closeBulkRejectModal()">OK, got it</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Import students confirmation -->
+  @if (pendingImportItems.length > 0) {
+    <div class="setup-modal-overlay students-page-shell__overlay" (click)="closeImportConfirm()">
+      <div class="setup-modal setup-modal--import" (click)="$event.stopPropagation()">
+        <div class="setup-modal__header setup-modal__header--add">
+          <ion-icon name="document-attach-outline" aria-hidden="true"></ion-icon>
+          <h3>
+            @if (pendingImportMode === 'bulk' && pendingImportItems.length > 1) {
+              Import {{ pendingImportItems.length }} student lists
+            } @else {
+              Import student list
+            }
+          </h3>
+        </div>
+        <div class="setup-modal__body">
+          @if (pendingImportRejectedErrors.length > 0) {
+            <div class="setup-modal__warning setup-modal__warning--compact">
+              <p>
+                <strong>{{ pendingImportRejectedErrors.length }} file{{ pendingImportRejectedErrors.length === 1 ? '' : 's' }} not imported</strong>
+                (rejected before upload):
+              </p>
+              @for (failure of pendingImportRejectedErrors; track failure.fileName) {
+                <div class="import-failure-card import-failure-card--compact">
+                  <p class="import-failure-card__name">{{ failure.fileName }}</p>
+                  @for (issue of failure.issues; track issue) {
+                    <p class="import-failure-card__issue">{{ issue }}</p>
+                  }
+                  <p class="import-failure-card__req-label">Required for import:</p>
+                  <ul class="import-failure-card__req-list">
+                    @for (req of failure.requirements; track req) {
+                      <li>{{ req }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+
+          <ul class="import-confirm-list">
+            @for (item of pendingImportItems; track item.file.name) {
+              <li>
+                <strong>{{ item.file.name }}</strong>
+                <span>→ {{ item.yearLabel }}, Section {{ item.sectionCode }}</span>
+                @if (getStudentCount(item.sectionCode) > 0) {
+                  <span class="import-confirm-list__replace">
+                    Replaces {{ getStudentCount(item.sectionCode) }} current student{{ getStudentCount(item.sectionCode) === 1 ? '' : 's' }}
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+
+          <p class="setup-modal__note">
+            Required columns in each file: <strong>Name</strong> and <strong>Student ID</strong>.
+          </p>
+        </div>
+        <div class="setup-modal__actions">
+          <button type="button" class="btn-secondary" (click)="closeImportConfirm()">Cancel</button>
+          <button type="button" class="btn-primary" (click)="confirmImportStudents()" [disabled]="excelUploading">
+            @if (pendingImportItems.length > 1) {
+              Yes, import {{ pendingImportItems.length }} files
+            } @else {
+              Yes, import file
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Add section confirmation -->
+  @if (sectionToAdd) {
+    <div class="setup-modal-overlay students-page-shell__overlay" (click)="closeAddSectionConfirm()">
+      <div class="setup-modal" (click)="$event.stopPropagation()">
+        <div class="setup-modal__header setup-modal__header--add">
+          <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+          <h3>Add section</h3>
+        </div>
+        <div class="setup-modal__body">
+          <p>
+            Add section <strong>{{ sectionToAdd }}</strong> to the school section list?
+          </p>
+          <p class="setup-modal__note">
+            A new empty section will be created. You can import students afterward using Excel.
+          </p>
+        </div>
+        <div class="setup-modal__actions">
+          <button type="button" class="btn-secondary" (click)="closeAddSectionConfirm()">Cancel</button>
+          <button type="button" class="btn-primary" (click)="confirmAddSection()">Yes, add {{ sectionToAdd }}</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Remove section confirmation -->
+  @if (sectionToRemove) {
+    <div class="setup-modal-overlay students-page-shell__overlay" (click)="closeRemoveSectionConfirm()">
+      <div class="setup-modal setup-modal--danger" (click)="$event.stopPropagation()">
+        <div class="setup-modal__header setup-modal__header--danger">
+          <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+          <h3>Remove section {{ sectionToRemove }}</h3>
+        </div>
+        <div class="setup-modal__body">
+          <p>
+            This will permanently remove section <strong>{{ sectionToRemove }}</strong> and
+            <strong>{{ getRemoveStudentCount() }}</strong> total student{{ getRemoveStudentCount() === 1 ? '' : 's' }}
+            (names, student IDs, and enrollment records).
+          </p>
+          @if (getRemoveStudentCount() > 0) {
+            <p class="setup-modal__preview">{{ getStudentNamePreview(sectionToRemove) }}</p>
+          }
+          <p class="setup-modal__warning">
+            Attendance records for this section across all events will also be cleared. This cannot be undone.
+          </p>
+        </div>
+        <div class="setup-modal__actions">
+          <button type="button" class="btn-secondary" (click)="closeRemoveSectionConfirm()">Cancel</button>
+          <button type="button" class="btn-danger" (click)="confirmRemoveSection()">Remove section</button>
+        </div>
+      </div>
+    </div>
+  }
+</ion-content>

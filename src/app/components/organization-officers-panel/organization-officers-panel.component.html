@@ -1,0 +1,80 @@
+<article class="org-officers-panel" id="organization-officers" [class.org-officers-panel--open]="showSectionBody">
+  @if (showOuterCollapse) {
+    <button
+      type="button"
+      class="org-officers-panel__section-toggle"
+      [attr.aria-expanded]="sectionExpanded"
+      (click)="toggleSection()">
+      <span class="org-officers-panel__section-toggle-main">
+        <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+        <span>
+          <strong>Organization officers</strong>
+          <small>Choose ELITE, Obra, or ASP</small>
+        </span>
+      </span>
+      <ion-icon
+        [name]="sectionExpanded ? 'chevron-up-outline' : 'chevron-down-outline'"
+        class="org-officers-panel__chevron"
+        aria-hidden="true"></ion-icon>
+    </button>
+  }
+
+  @if (showSectionBody) {
+    <div class="org-officers-panel__body" [class.org-officers-panel__body--standalone]="!showOuterCollapse">
+      @if (!showOuterCollapse) {
+        <header class="org-officers-panel__page-head">
+          <h2>Organization officers</h2>
+          <p>Select an organization to view its officer roster.</p>
+        </header>
+      }
+
+      <div class="org-picker" role="tablist" aria-label="Choose organization">
+        @for (org of featuredOrgs; track trackOrg($index, org)) {
+          <button
+            type="button"
+            class="org-picker__btn"
+            role="tab"
+            [class.org-picker__btn--active]="selectedOrgId === org.id"
+            [attr.aria-selected]="selectedOrgId === org.id"
+            (click)="selectOrg(org.id)">
+            @if (org.logoUrl) {
+              <img class="org-picker__logo" [src]="org.logoUrl" [alt]="org.name + ' logo'" />
+            } @else {
+              <span class="org-picker__logo-fallback">{{ org.name.charAt(0) }}</span>
+            }
+            <span class="org-picker__label">{{ org.name }}</span>
+            <span class="org-picker__count">
+              {{ getOfficersForOrg(org.id).length }} officer{{ getOfficersForOrg(org.id).length === 1 ? '' : 's' }}
+            </span>
+          </button>
+        }
+      </div>
+
+      @if (selectedOrg; as org) {
+        <div class="org-officers-panel__roster" [attr.aria-label]="org.name + ' officers'">
+          <h3 class="org-officers-panel__roster-title">{{ org.name }} officers</h3>
+
+          @if (getOfficersForOrg(org.id).length === 0) {
+            <p class="org-officers-panel__empty">No officers listed for {{ org.name }} yet.</p>
+          } @else {
+            <div class="org-officers-grid">
+              @for (officer of getOfficersForOrg(org.id); track trackOfficer($index, officer)) {
+                <article class="officer-card">
+                  <div class="officer-card__media">
+                    <img [src]="profilePhotoUrl(officer)" [alt]="officer.name + ' profile photo'" />
+                  </div>
+                  <div class="officer-card__info">
+                    <h4 class="officer-card__name">{{ officer.name }}</h4>
+                    <p class="officer-card__position">{{ officer.position }}, {{ org.name }}</p>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="org-officers-panel__hint">Tap ELITE, Obra, or ASP above to view officers.</p>
+      }
+    </div>
+  }
+</article>

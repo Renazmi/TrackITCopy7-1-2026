@@ -1,0 +1,386 @@
+<ion-content [fullscreen]="true" class="vote-page">
+  <div class="vote-shell">
+    <app-student-top-nav activePage="voting"></app-student-top-nav>
+
+    <main class="vote-main" id="vote-main-content">
+      @if (!votingModuleEnabled) {
+        <app-module-under-development
+          title="Voting"
+          [message]="votingDisabledMessage"
+          backRoute="/home"
+          backLabel="Back to dashboard" />
+      } @else {
+        @if (showWizard && selectedEvent) {
+          <div class="vote-wizard" aria-label="Voting progress">
+            <div
+              class="vote-wizard__track"
+              role="progressbar"
+              [attr.aria-valuenow]="progressPercent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuetext]="progressPercent + ' percent complete'">
+              <div class="vote-wizard__fill" [style.width.%]="progressPercent"></div>
+            </div>
+            <ol class="vote-wizard__steps">
+              @for (wizardStep of wizardSteps; track wizardStep.id) {
+                <li
+                  class="vote-wizard__step"
+                  [class.vote-wizard__step--active]="wizardStepState(wizardStep.id) === 'active'"
+                  [class.vote-wizard__step--done]="wizardStepState(wizardStep.id) === 'done'"
+                  [attr.aria-current]="wizardStepState(wizardStep.id) === 'active' ? 'step' : null">
+                  <span class="vote-wizard__bubble">{{ wizardStep.number }}</span>
+                  <span class="vote-wizard__label">{{ wizardStep.label }}</span>
+                </li>
+              }
+            </ol>
+            <p class="vote-wizard__context">
+              Voting in <strong>{{ selectedEvent.title }}</strong>
+            </p>
+          </div>
+        }
+
+        <div class="vote-content">
+          @if (step === 'elections') {
+            <header class="vote-hero">
+              <div class="vote-hero__icon" aria-hidden="true">
+                <ion-icon name="checkbox-outline"></ion-icon>
+              </div>
+              <div>
+                <h1 class="vote-hero__title">Campus elections</h1>
+                <p class="vote-hero__subtitle">
+                  Cast your ballot in active elections. You may vote once per election while voting is open.
+                </p>
+              </div>
+            </header>
+
+            @if (activeElections.length === 0) {
+              <section class="vote-panel vote-panel--empty" aria-live="polite">
+                <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                <h2>No open elections</h2>
+                <p>There are no published elections accepting votes right now.</p>
+                <p class="vote-panel__hint">Check back when your organization opens voting.</p>
+              </section>
+            } @else {
+              <ul class="vote-election-grid" role="list">
+                @for (event of activeElections; track event.id) {
+                  <li>
+                    <article class="vote-election-card" [class.vote-election-card--voted]="hasVoted(event.id)">
+                      <div class="vote-election-card__top">
+                        <span class="vote-election-card__org">{{ getOrgName(event.organizationId) }}</span>
+                        @if (hasVoted(event.id)) {
+                          <span class="vote-status-pill vote-status-pill--success">Voted</span>
+                        } @else {
+                          <span class="vote-status-pill vote-status-pill--live">Open</span>
+                        }
+                      </div>
+                      <h2 class="vote-election-card__title">{{ event.title }}</h2>
+                      @if (event.description) {
+                        <p class="vote-election-card__desc">{{ event.description }}</p>
+                      }
+                      <dl class="vote-election-card__meta">
+                        <div>
+                          <dt>Period</dt>
+                          <dd>{{ formatRange(event.startsAt, event.endsAt) }}</dd>
+                        </div>
+                        <div>
+                          <dt>Positions</dt>
+                          <dd>{{ event.positions.length }}</dd>
+                        </div>
+                      </dl>
+                      <div class="vote-election-card__actions">
+                        @if (hasVoted(event.id)) {
+                          <button type="button" class="btn-vote btn-vote--ghost" (click)="openElection(event.id)">
+                            View status
+                          </button>
+                        } @else {
+                          <button type="button" class="btn-vote btn-vote--primary" (click)="openElection(event.id)">
+                            Start voting
+                            <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+                          </button>
+                        }
+                      </div>
+                    </article>
+                  </li>
+                }
+              </ul>
+            }
+          }
+
+          @if (step === 'verify' && selectedEvent) {
+            <section class="vote-panel vote-panel--narrow" aria-labelledby="verify-heading">
+              <button type="button" class="vote-back" (click)="backToElections()">
+                <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+                All elections
+              </button>
+              <h1 id="verify-heading" class="vote-panel__title">Verify your identity</h1>
+              <p class="vote-panel__lead">
+                Confirm your Student ID before accessing the ballot for <strong>{{ selectedEvent.title }}</strong>.
+              </p>
+
+              <div class="vote-callout vote-callout--info">
+                <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+                <p>Your ID must match the account you are signed in with.</p>
+              </div>
+
+              <label class="vote-field" for="verifyStudentId">
+                <span class="vote-field__label">Student ID</span>
+                <div class="vote-field__control">
+                  <ion-icon name="id-card-outline" aria-hidden="true"></ion-icon>
+                  <input
+                    id="verifyStudentId"
+                    type="text"
+                    [(ngModel)]="studentId"
+                    name="verifyStudentId"
+                    placeholder="Enter your Student ID"
+                    autocomplete="username"
+                    inputmode="text" />
+                </div>
+              </label>
+
+              @if (verifyError) {
+                <p class="vote-message vote-message--error" role="alert">{{ verifyError }}</p>
+              }
+
+              <button
+                type="button"
+                class="btn-vote btn-vote--primary btn-vote--block"
+                [disabled]="!studentId.trim()"
+                (click)="verifyStudent()">
+                Continue to ballot
+              </button>
+            </section>
+          }
+
+          @if (step === 'vote' && selectedEvent) {
+            <section class="vote-panel vote-panel--ballot" aria-labelledby="ballot-heading">
+              <button type="button" class="vote-back" (click)="goBackFromVote()">
+                <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+                Back to verification
+              </button>
+              <div class="vote-ballot-head">
+                <div>
+                  <h1 id="ballot-heading" class="vote-panel__title">{{ selectedEvent.title }}</h1>
+                  <p class="vote-panel__lead">Select one candidate for each position.</p>
+                </div>
+                <div class="vote-ballot-progress" aria-live="polite">
+                  <span class="vote-ballot-progress__count">{{ ballotProgress.filled }}/{{ ballotProgress.total }}</span>
+                  <span class="vote-ballot-progress__label">positions</span>
+                </div>
+              </div>
+
+              @for (position of selectedEvent.positions; track position.id; let idx = $index) {
+                <div class="vote-position" [class.vote-position--complete]="!!selections[position.id]">
+                  <div class="vote-position__head">
+                    <span class="vote-position__index">{{ idx + 1 }}</span>
+                    <h2 class="vote-position__title">{{ position.title }}</h2>
+                    @if (selections[position.id]) {
+                      <ion-icon name="checkmark-circle-outline" class="vote-position__done" aria-hidden="true"></ion-icon>
+                    }
+                  </div>
+                  <div class="vote-candidates" role="radiogroup" [attr.aria-label]="position.title">
+                    @for (candidate of position.candidates; track candidate.id) {
+                      <label
+                        class="vote-candidate"
+                        [class.vote-candidate--selected]="selections[position.id] === candidate.id">
+                        <input
+                          type="radio"
+                          class="vote-candidate__input"
+                          [name]="'pos-' + position.id"
+                          [value]="candidate.id"
+                          [(ngModel)]="selections[position.id]" />
+                        <span class="vote-candidate__avatar" aria-hidden="true">
+                          @if (candidate.photoUrl) {
+                            <img [src]="candidate.photoUrl" alt="" />
+                          } @else {
+                            {{ candidate.name.charAt(0) }}
+                          }
+                        </span>
+                        <span class="vote-candidate__body">
+                          <span class="vote-candidate__name">{{ candidate.name }}</span>
+                          @if (candidate.partyName) {
+                            <span class="vote-candidate__party">{{ candidate.partyName }}</span>
+                          }
+                          @if (candidate.bio) {
+                            <span class="vote-candidate__bio">{{ candidate.bio }}</span>
+                          }
+                        </span>
+                        <ion-icon name="checkmark-circle-outline" class="vote-candidate__check" aria-hidden="true"></ion-icon>
+                      </label>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (submitError) {
+                <p class="vote-message vote-message--error" role="alert">{{ submitError }}</p>
+              }
+            </section>
+
+            <footer class="vote-sticky-bar" aria-label="Ballot actions">
+              <button type="button" class="btn-vote btn-vote--ghost" (click)="goBackFromVote()">Back</button>
+              <button
+                type="button"
+                class="btn-vote btn-vote--primary"
+                [disabled]="!allPositionsSelected"
+                (click)="proceedToSelfie()">
+                Continue to selfie
+              </button>
+            </footer>
+          }
+
+          @if (step === 'selfie' && selectedEvent) {
+            <section class="vote-panel vote-panel--narrow" aria-labelledby="selfie-heading">
+              <button type="button" class="vote-back" (click)="goBackFromSelfie()">
+                <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+                Back to ballot
+              </button>
+              <h1 id="selfie-heading" class="vote-panel__title">Selfie verification</h1>
+              <p class="vote-panel__lead">Take a clear photo of your face to confirm you are casting this vote.</p>
+
+              <div class="vote-selfie">
+                <input
+                  #selfieInput
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  hidden
+                  (change)="onSelfieSelected($event)" />
+
+                @if (selfiePreview) {
+                  <img [src]="selfiePreview" alt="Your verification selfie preview" class="vote-selfie__preview" />
+                } @else {
+                  <div class="vote-selfie__placeholder">
+                    <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                    <p>No photo captured yet</p>
+                  </div>
+                }
+
+                <button type="button" class="btn-vote btn-vote--secondary btn-vote--block" (click)="openSelfieCapture()">
+                  <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                  {{ selfiePreview ? 'Retake selfie' : 'Take selfie' }}
+                </button>
+              </div>
+
+              <div class="vote-callout vote-callout--muted">
+                <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+                <p>Your selfie is stored for election audit only and is not shown publicly.</p>
+              </div>
+
+              @if (submitError) {
+                <p class="vote-message vote-message--error" role="alert">{{ submitError }}</p>
+              }
+
+              <button
+                type="button"
+                class="btn-vote btn-vote--primary btn-vote--block"
+                [disabled]="!selfiePreview"
+                (click)="proceedToReview()">
+                Review my vote
+              </button>
+            </section>
+          }
+
+          @if (step === 'review' && selectedEvent) {
+            <section class="vote-panel vote-panel--narrow" aria-labelledby="review-heading">
+              <button type="button" class="vote-back" (click)="goBackFromReview()">
+                <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+                Back to selfie
+              </button>
+              <h1 id="review-heading" class="vote-panel__title">Review &amp; confirm</h1>
+              <p class="vote-panel__lead">Check your choices before submitting. You cannot change your vote afterward.</p>
+
+              <div class="vote-review-card">
+                <h2 class="vote-review-card__label">Election</h2>
+                <p class="vote-review-card__value">{{ selectedEvent.title }}</p>
+              </div>
+
+              <div class="vote-review-card">
+                <h2 class="vote-review-card__label">Your selections</h2>
+                <ul class="vote-review-list">
+                  @for (position of selectedEvent.positions; track position.id) {
+                    <li>
+                      <span class="vote-review-list__position">{{ position.title }}</span>
+                      <span class="vote-review-list__candidate">
+                        {{ candidateName(position.id, selections[position.id]) }}
+                        @if (candidateParty(position.id, selections[position.id]); as party) {
+                          <small>({{ party }})</small>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
+
+              @if (selfiePreview) {
+                <div class="vote-review-card">
+                  <h2 class="vote-review-card__label">Verification selfie</h2>
+                  <img [src]="selfiePreview" alt="Verification selfie attached to your ballot" class="vote-review-selfie" />
+                </div>
+              }
+
+              @if (submitError) {
+                <p class="vote-message vote-message--error" role="alert">{{ submitError }}</p>
+              }
+
+              <button type="button" class="btn-vote btn-vote--primary btn-vote--block" (click)="submitVote()">
+                Submit my vote
+              </button>
+            </section>
+          }
+
+          @if (step === 'success' && selectedEvent) {
+            <section class="vote-panel vote-panel--narrow vote-panel--center" aria-live="polite">
+              <div class="vote-success-icon" aria-hidden="true">
+                <ion-icon name="checkmark-circle-outline"></ion-icon>
+              </div>
+              <h1 class="vote-panel__title">Vote submitted</h1>
+              <p class="vote-panel__lead">
+                Thank you, <strong>{{ studentName }}</strong>. Your ballot for
+                <strong>{{ selectedEvent.title }}</strong> has been recorded.
+              </p>
+              <div class="vote-callout vote-callout--success">
+                <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+                <p>Your vote is anonymous in results. Only election admins can verify that you voted.</p>
+              </div>
+              <button type="button" class="btn-vote btn-vote--primary btn-vote--block" (click)="voteAnother()">
+                Back to elections
+              </button>
+              <a routerLink="/home" class="btn-vote btn-vote--ghost btn-vote--block">Return to dashboard</a>
+            </section>
+          }
+
+          @if (step === 'already-voted' && selectedEvent) {
+            <section class="vote-panel vote-panel--narrow vote-panel--center">
+              <button type="button" class="vote-back vote-back--center" (click)="backToElections()">
+                <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+                All elections
+              </button>
+              <div class="vote-success-icon vote-success-icon--muted" aria-hidden="true">
+                <ion-icon name="checkmark-circle-outline"></ion-icon>
+              </div>
+              <h1 class="vote-panel__title">You already voted</h1>
+              <p class="vote-panel__lead">
+                Your ballot for <strong>{{ selectedEvent.title }}</strong> was recorded. Each student may vote only once.
+              </p>
+              @if (existingBallot) {
+                <dl class="vote-already-meta">
+                  <div>
+                    <dt>Voted on</dt>
+                    <dd>{{ formatDate(existingBallot.votedAt) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Student ID</dt>
+                    <dd>{{ existingBallot.studentId }}</dd>
+                  </div>
+                </dl>
+              }
+              <button type="button" class="btn-vote btn-vote--primary btn-vote--block" (click)="backToElections()">
+                View other elections
+              </button>
+            </section>
+          }
+        </div>
+      }
+    </main>
+  </div>
+</ion-content>

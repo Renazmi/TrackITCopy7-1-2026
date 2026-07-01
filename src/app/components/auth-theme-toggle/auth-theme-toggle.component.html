@@ -1,0 +1,13 @@
+<div class="auth-theme-toggle" role="group" aria-label="Theme">
+  <ion-icon [name]="isDarkMode ? 'moon-outline' : 'sunny-outline'" aria-hidden="true"></ion-icon>
+  <span class="auth-theme-toggle__label">Dark mode</span>
+  <label class="auth-theme-toggle__switch">
+    <input
+      type="checkbox"
+      class="auth-theme-toggle__input"
+      [checked]="isDarkMode"
+      (change)="onDarkModeToggle($event)"
+      aria-label="Toggle dark mode" />
+    <span class="auth-theme-toggle__slider" aria-hidden="true"></span>
+  </label>
+</div>

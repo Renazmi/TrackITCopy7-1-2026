@@ -1,0 +1,360 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-reports-page">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="reports" (logoutRequest)="openLogoutConfirm()"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon name="document-text-outline" class="header-icon" aria-hidden="true"></ion-icon>
+              Reports
+            </h1>
+            <p>View, edit, and download officer submissions — minutes, accomplishment reports, and more.</p>
+          </div>
+          <button type="button" class="btn-add-report" (click)="openAddForm()" *ngIf="canAddReport()">
+            <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+            Add report
+          </button>
+        </header>
+
+        <section class="page-content">
+          <div class="reports-summary">
+            <div class="reports-stat">
+              <span class="reports-stat__value">{{ totalReports }}</span>
+              <span class="reports-stat__label">Total reports</span>
+            </div>
+            <div class="reports-stat">
+              <span class="reports-stat__value">{{ countByType.minutes }}</span>
+              <span class="reports-stat__label">Minutes</span>
+            </div>
+            <div class="reports-stat">
+              <span class="reports-stat__value">{{ countByType.accomplishment }}</span>
+              <span class="reports-stat__label">Accomplishment</span>
+            </div>
+            <div class="reports-stat">
+              <span class="reports-stat__value">{{ countByType.other }}</span>
+              <span class="reports-stat__label">Other</span>
+            </div>
+          </div>
+
+          <div class="reports-panel">
+            <div class="reports-toolbar">
+              <div class="reports-filters">
+                <button
+                  type="button"
+                  class="reports-filter"
+                  [class.reports-filter--active]="filterType === ''"
+                  (click)="setTypeFilter('')">
+                  All
+                </button>
+                @for (t of reportTypes; track t.value) {
+                  <button
+                    type="button"
+                    class="reports-filter"
+                    [class.reports-filter--active]="filterType === t.value"
+                    (click)="setTypeFilter(t.value)">
+                    {{ t.label }}
+                  </button>
+                }
+              </div>
+
+              <div class="reports-toolbar__secondary">
+                <label class="reports-officer-select">
+                  <span class="reports-officer-select__label">Officer</span>
+                  <select [(ngModel)]="filterOfficerId" name="filterOfficerId">
+                    <option value="">All officers</option>
+                    @for (o of officers; track o.id) {
+                      <option [value]="o.id">{{ o.name }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label class="reports-search">
+                  <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                  <input
+                    type="search"
+                    [(ngModel)]="searchTitle"
+                    name="searchTitle"
+                    placeholder="Search title or officer..." />
+                </label>
+              </div>
+            </div>
+
+            @if (filteredReports.length === 0) {
+              <div class="reports-empty">
+                <p>No reports match your filters.</p>
+              </div>
+            } @else {
+              <div class="reports-table-wrap reports-table-wrap--desktop">
+                <table class="reports-table">
+                  <thead>
+                    <tr>
+                      <th>Type</th>
+                      <th>Title</th>
+                      <th>Officer</th>
+                      <th>Date</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (report of filteredReports; track report.id) {
+                      <tr>
+                        <td>
+                          <span class="type-badge" [class]="'type-badge--' + report.type">
+                            {{ getTypeLabel(report.type) }}
+                          </span>
+                        </td>
+                        <td class="col-title">
+                          <span class="report-title">{{ report.title }}</span>
+                          @if (report.content) {
+                            <span class="report-excerpt">{{ getExcerpt(report.content) }}</span>
+                          }
+                        </td>
+                        <td class="col-officer">
+                          <span class="officer-name">{{ report.officerName }}</span>
+                          @if (getOfficerPosition(report)) {
+                            <span class="officer-position">{{ getOfficerPosition(report) }}</span>
+                          }
+                        </td>
+                        <td class="col-date">{{ formatDate(report.createdAt) }}</td>
+                        <td class="col-actions">
+                          <div class="report-actions">
+                            <button type="button" class="report-action-btn" (click)="openView(report)" title="View" aria-label="View report">
+                              <ion-icon name="eye-outline"></ion-icon>
+                            </button>
+                            @if (canManageReport(report)) {
+                              <button type="button" class="report-action-btn" (click)="openEdit(report)" title="Edit" aria-label="Edit report">
+                                <ion-icon name="create-outline"></ion-icon>
+                              </button>
+                            }
+                            <button type="button" class="report-action-btn" (click)="downloadReport(report)" title="Download" aria-label="Download report">
+                              <ion-icon name="download-outline"></ion-icon>
+                            </button>
+                            @if (canManageReport(report)) {
+                              <button type="button" class="report-action-btn report-action-btn--danger" (click)="openDeleteConfirm(report)" title="Delete" aria-label="Delete report">
+                                <ion-icon name="trash-outline"></ion-icon>
+                              </button>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="reports-mobile-list" aria-label="Reports list">
+                @for (report of filteredReports; track report.id) {
+                  <article class="report-card">
+                    <div class="report-card__head">
+                      <span class="type-badge" [class]="'type-badge--' + report.type">
+                        {{ getTypeLabel(report.type) }}
+                      </span>
+                      <time class="report-card__date">{{ formatDate(report.createdAt) }}</time>
+                    </div>
+                    <h3 class="report-card__title">{{ report.title }}</h3>
+                    @if (report.content) {
+                      <p class="report-card__excerpt">{{ getExcerpt(report.content) }}</p>
+                    }
+                    <div class="report-card__officer">
+                      <span class="report-card__label">Officer</span>
+                      <span class="report-card__officer-name">
+                        {{ report.officerName }}
+                        @if (getOfficerPosition(report)) {
+                          <span class="report-card__officer-position"> · {{ getOfficerPosition(report) }}</span>
+                        }
+                      </span>
+                    </div>
+                    <div class="report-card__actions">
+                      <button type="button" class="report-action-btn" (click)="openView(report)" title="View" aria-label="View report">
+                        <ion-icon name="eye-outline"></ion-icon>
+                      </button>
+                      @if (canManageReport(report)) {
+                        <button type="button" class="report-action-btn" (click)="openEdit(report)" title="Edit" aria-label="Edit report">
+                          <ion-icon name="create-outline"></ion-icon>
+                        </button>
+                      }
+                      <button type="button" class="report-action-btn" (click)="downloadReport(report)" title="Download" aria-label="Download report">
+                        <ion-icon name="download-outline"></ion-icon>
+                      </button>
+                      @if (canManageReport(report)) {
+                        <button type="button" class="report-action-btn report-action-btn--danger" (click)="openDeleteConfirm(report)" title="Delete" aria-label="Delete report">
+                          <ion-icon name="trash-outline"></ion-icon>
+                        </button>
+                      }
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  @if (reportToView) {
+    <div class="report-modal-overlay" (click)="closeView()">
+      <div class="report-modal report-modal--view" (click)="$event.stopPropagation()">
+        <div class="report-modal-header">
+          <h2>{{ reportToView.title }}</h2>
+          <button type="button" class="report-modal-close" (click)="closeView()" aria-label="Close">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+        <div class="report-modal-body">
+          <div class="report-meta">
+            <span class="type-badge" [class]="'type-badge--' + reportToView.type">{{ getTypeLabel(reportToView.type) }}</span>
+            <span>{{ reportToView.officerName }}{{ getOfficerPosition(reportToView) ? ' · ' + getOfficerPosition(reportToView) : '' }}</span>
+            <span>{{ formatDate(reportToView.createdAt) }}</span>
+          </div>
+          <div class="report-content-view">{{ reportToView.content }}</div>
+        </div>
+        <div class="report-modal-footer">
+          <button type="button" class="report-modal-btn report-modal-btn--secondary" (click)="closeView()">Close</button>
+          <button type="button" class="report-modal-btn report-modal-btn--primary" (click)="downloadReport(reportToView!); closeView()">
+            <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
+            Download
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (reportToEdit) {
+    <div class="report-modal-overlay" (click)="closeEdit()">
+      <div class="report-modal report-modal--edit" (click)="$event.stopPropagation()">
+        <div class="report-modal-header">
+          <h2>Edit report</h2>
+          <button type="button" class="report-modal-close" (click)="closeEdit()" aria-label="Close">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+        <div class="report-modal-body">
+          @if (isAdminAccount) {
+            <label>Officer</label>
+            <select class="report-form-input" [(ngModel)]="editOfficerId" name="editOfficerId">
+              @for (o of officers; track o.id) {
+                <option [value]="o.id">{{ o.name }}</option>
+              }
+            </select>
+          } @else if (isOfficerAccount) {
+            <label>Officer</label>
+            <input type="text" class="report-form-input report-form-input--locked" [value]="editOfficerName" readonly aria-readonly="true" />
+          }
+          <label>Type</label>
+          <select class="report-form-input" [(ngModel)]="editType" name="editType">
+            @for (t of reportTypes; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+          <label>Title</label>
+          <input type="text" class="report-form-input" [(ngModel)]="editTitle" name="editTitle" placeholder="Report title" />
+          <label>Content</label>
+          <textarea class="report-form-input report-form-textarea" [(ngModel)]="editContent" name="editContent" placeholder="Report content" rows="8"></textarea>
+        </div>
+        <div class="report-modal-footer">
+          <button type="button" class="report-modal-btn report-modal-btn--secondary" (click)="closeEdit()">Cancel</button>
+          <button type="button" class="report-modal-btn report-modal-btn--primary" (click)="requestSaveEditConfirm()">Save</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showAddForm) {
+    <div class="report-modal-overlay" (click)="closeAddForm()">
+      <div class="report-modal report-modal--edit" (click)="$event.stopPropagation()">
+        <div class="report-modal-header">
+          <h2>Add report</h2>
+          <button type="button" class="report-modal-close" (click)="closeAddForm()" aria-label="Close">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+        </div>
+        <div class="report-modal-body">
+          @if (isAdminAccount) {
+            <label>Officer</label>
+            <select class="report-form-input" [(ngModel)]="addOfficerId" name="addOfficerId">
+              @for (o of officers; track o.id) {
+                <option [value]="o.id">{{ o.name }}</option>
+              }
+            </select>
+          } @else if (isOfficerAccount) {
+            <label>Officer</label>
+            <input type="text" class="report-form-input report-form-input--locked" [value]="addReportOfficerLabel" readonly aria-readonly="true" />
+          }
+          <label>Type</label>
+          <select class="report-form-input" [(ngModel)]="addType" name="addType">
+            @for (t of reportTypes; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+          <label>Title</label>
+          <input type="text" class="report-form-input" [(ngModel)]="addTitle" name="addTitle" placeholder="Report title" />
+          <label>Content</label>
+          <textarea class="report-form-input report-form-textarea" [(ngModel)]="addContent" name="addContent" placeholder="Report content" rows="8"></textarea>
+        </div>
+        <div class="report-modal-footer">
+          <button type="button" class="report-modal-btn report-modal-btn--secondary" (click)="closeAddForm()">Cancel</button>
+          <button type="button" class="report-modal-btn report-modal-btn--primary" (click)="requestSaveAddConfirm()" [disabled]="!addTitle.trim()">Add report</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (reportToDelete) {
+    <div class="report-dialog-overlay" (click)="closeDeleteConfirm()">
+      <div class="report-dialog" (click)="$event.stopPropagation()">
+        <div class="report-dialog-header">
+          <ion-icon name="trash-outline" class="report-dialog-icon" aria-hidden="true"></ion-icon>
+          <h3>Delete report</h3>
+        </div>
+        <div class="report-dialog-body">
+          <p>Are you sure you want to delete this report?</p>
+          <p class="report-dialog-highlight">{{ reportToDelete.title }}</p>
+          <p class="report-dialog-meta">{{ reportToDelete.officerName }} · {{ getTypeLabel(reportToDelete.type) }}</p>
+          <p class="report-dialog-warning">This action cannot be undone.</p>
+        </div>
+        <div class="report-dialog-actions">
+          <button type="button" class="report-modal-btn report-modal-btn--secondary" (click)="closeDeleteConfirm()">Cancel</button>
+          <button type="button" class="report-modal-btn report-modal-btn--danger" (click)="confirmDeleteReport()">Delete</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (actionConfirm) {
+    <div class="report-dialog-overlay" (click)="closeActionConfirm()">
+      <div class="report-dialog" (click)="$event.stopPropagation()">
+        <div class="report-dialog-header">
+          <h3>{{ actionConfirm.title }}</h3>
+        </div>
+        <div class="report-dialog-body">
+          <p>{{ actionConfirm.message }}</p>
+        </div>
+        <div class="report-dialog-actions">
+          <button type="button" class="report-modal-btn report-modal-btn--secondary" (click)="closeActionConfirm()">Cancel</button>
+          <button type="button" class="report-modal-btn report-modal-btn--primary" (click)="runActionConfirm()">{{ actionConfirm.confirmLabel }}</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showLogoutConfirm) {
+    <div class="logout-confirm-overlay" (click)="closeLogoutConfirm()">
+      <div class="logout-confirm-dialog" (click)="$event.stopPropagation()">
+        <div class="logout-confirm-header">
+          <ion-icon name="log-out-outline" class="logout-icon" aria-hidden="true"></ion-icon>
+          <h3>Confirm Logout</h3>
+        </div>
+        <div class="logout-confirm-body">
+          <p>Are you sure you want to logout?</p>
+        </div>
+        <div class="logout-confirm-actions">
+          <button type="button" class="logout-btn logout-btn--cancel" (click)="closeLogoutConfirm()">Cancel</button>
+          <button type="button" class="logout-btn logout-btn--confirm" (click)="confirmLogout()">Logout</button>
+        </div>
+      </div>
+    </div>
+  }
+</ion-content>

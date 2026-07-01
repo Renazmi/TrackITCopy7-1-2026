@@ -1,0 +1,177 @@
+// Login page theme variants (sign-in uses auth-shell; in-app pages use admin-shell)
+[data-theme='light'] {
+  ion-content.admin-login-page:has(.auth-shell) {
+    --background: #eef1f6;
+    --ion-background-color: #eef1f6;
+    --ion-text-color: #0f172a;
+    color: #0f172a;
+  }
+
+  .admin-login-page:has(.auth-shell) {
+    color-scheme: light;
+  }
+
+  .admin-login-page:has(.auth-shell) .auth-card,
+  .admin-login-page:has(.auth-shell) .auth-card__visual {
+    background: #eef1f6;
+  }
+
+  .admin-login-page:has(.auth-shell) .auth-card__visual::after {
+    background:
+      radial-gradient(circle at 72% 28%, rgba(229, 57, 53, 0.08), transparent 36%),
+      linear-gradient(145deg, rgba(255, 255, 255, 0.4) 8%, rgba(238, 241, 246, 0.9) 72%);
+  }
+
+  .admin-login-page:has(.auth-shell) .slider-ui {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: 0 20px 56px rgba(10, 15, 26, 0.1);
+  }
+
+  .admin-login-page:has(.auth-shell) .slider-ui__pane--login,
+  .admin-login-page:has(.auth-shell) .slider-ui__pane--register {
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .admin-login-page:has(.auth-shell) .slider-ui__title {
+    color: #0f172a;
+  }
+
+  .admin-login-page:has(.auth-shell) .slider-ui__subtitle {
+    color: #475569;
+  }
+
+  .admin-login-page:has(.auth-shell) .input-line--dark {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(15, 23, 42, 0.12);
+
+    .input-line__icon {
+      color: #64748b;
+    }
+
+    input {
+      color: #0f172a;
+
+      &::placeholder {
+        color: #64748b;
+      }
+    }
+  }
+
+  ion-content.student-login-content {
+    --background: #eef1f6;
+  }
+
+  .student-login {
+    background:
+      radial-gradient(ellipse 70% 55% at 0% 0%, rgba(229, 57, 53, 0.06), transparent 58%),
+      linear-gradient(180deg, #f8fafc 0%, #eef1f6 100%);
+  }
+
+  .student-login__card {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 20px 56px rgba(10, 15, 26, 0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .student-login__title {
+    color: #0f172a;
+  }
+
+  .student-login__subtitle {
+    color: #475569;
+  }
+
+  .student-login .field__label {
+    color: #334155;
+    font-weight: 600;
+  }
+
+  .student-login .field__input {
+    background: rgba(255, 255, 255, 0.75);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #0f172a;
+
+    &::placeholder {
+      color: #64748b;
+    }
+
+    &:focus {
+      border-color: #e53935;
+      box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.12);
+      background: #ffffff;
+    }
+  }
+
+  .student-login .toggle-btn {
+    color: #c62828;
+  }
+
+  .student-login .form-message--error {
+    color: #991b1b;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+  }
+
+  .student-login ion-toolbar {
+    --background: rgba(255, 255, 255, 0.9);
+    --color: #0f172a;
+    --border-color: rgba(15, 23, 42, 0.08);
+  }
+}
+
+[data-theme='dark'] {
+  ion-content.student-login-content {
+    --background: #0c0c0c;
+  }
+
+  .student-login {
+    background:
+      radial-gradient(ellipse 70% 55% at 0% 0%, rgba(229, 57, 53, 0.08), transparent 58%),
+      linear-gradient(180deg, #121820 0%, #0c0c0c 100%);
+  }
+
+  .student-login__card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .student-login__title {
+    color: #f1f5f9;
+  }
+
+  .student-login__subtitle {
+    color: #94a3b8;
+  }
+
+  .student-login .field__label {
+    color: #cbd5e1;
+  }
+
+  .student-login .field__input {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f1f5f9;
+
+    &::placeholder {
+      color: #64748b;
+    }
+  }
+
+  .student-login .form-message--error {
+    color: #fecaca;
+    background: rgba(185, 28, 28, 0.15);
+    border-color: rgba(248, 113, 113, 0.35);
+  }
+
+  .student-login ion-toolbar {
+    --background: #151c27;
+    --color: #f1f5f9;
+    --border-color: #2a3545;
+  }
+}

@@ -1,0 +1,249 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>{{ showProfileCompletion ? 'Complete profile' : 'Student Login' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="student-login-content">
+  <div class="student-login">
+    <div class="student-login__card">
+      @if (!showProfileCompletion) {
+        <h1 class="student-login__title">Student Login</h1>
+        <p class="student-login__subtitle">Sign in with your <strong>Student ID</strong> and password. Email cannot be used to log in.</p>
+
+        <form class="student-login__form" (ngSubmit)="onSubmit()">
+          <div class="field">
+            <label class="field__label" for="student-id">STUDENT ID</label>
+            <input
+              id="student-id"
+              name="studentId"
+              type="text"
+              class="field__input"
+              [(ngModel)]="studentId"
+              placeholder="Your Student ID"
+              required />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="student-password">PASSWORD</label>
+            <div class="password-row">
+              <input
+                id="student-password"
+                name="password"
+                class="field__input"
+                [type]="showPassword ? 'text' : 'password'"
+                [(ngModel)]="password"
+                placeholder="Min 8 characters"
+                required
+                minlength="8" />
+              <button type="button" class="toggle-btn" (click)="showPassword = !showPassword">
+                {{ showPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="student-login__meta">
+            <button type="button" class="link-forgot" (click)="openForgotPassword()">
+              Forgot password?
+            </button>
+          </div>
+
+          <button type="submit" class="btn-pill" [disabled]="!studentId || (password?.length ?? 0) < 8">
+            LOGIN
+          </button>
+
+          <p class="student-login__legal-note">
+            By signing in, you agree to our Terms of Use and acknowledge our Privacy Policy and Data Privacy Notice.
+          </p>
+
+          <p *ngIf="loginError" class="form-message form-message--error" role="alert">
+            {{ loginError }}
+          </p>
+        </form>
+      } @else {
+        <h1 class="student-login__title">Complete your profile</h1>
+        <p class="student-login__subtitle">
+          Welcome, <strong>{{ pendingStudent?.fullName }}</strong>. Before you can continue, add your Gmail and phone number.
+        </p>
+
+        <form class="student-login__form" (ngSubmit)="onCompleteProfile()">
+          <div class="field">
+            <label class="field__label" for="complete-gmail">GMAIL @if (needsGmail) { <span class="field__required">*</span> }</label>
+            <input
+              id="complete-gmail"
+              name="completeGmail"
+              type="email"
+              class="field__input"
+              [(ngModel)]="completeGmail"
+              placeholder="name@gmail.com"
+              [required]="needsGmail" />
+            <p class="field__hint">Must be a valid &#64;gmail.com address.</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="complete-phone">PHONE NUMBER @if (needsPhone) { <span class="field__required">*</span> }</label>
+            <input
+              id="complete-phone"
+              name="completePhone"
+              type="tel"
+              class="field__input"
+              [(ngModel)]="completePhone"
+              placeholder="Phone number"
+              [required]="needsPhone" />
+          </div>
+
+          <button
+            type="submit"
+            class="btn-pill"
+            [disabled]="(needsGmail && !completeGmail.trim()) || (needsPhone && !completePhone.trim())">
+            SAVE &amp; CONTINUE
+          </button>
+
+          <p class="student-login__legal-note">
+            By continuing, you agree to our Terms of Use and acknowledge our Privacy Policy and Data Privacy Notice.
+          </p>
+
+          <p *ngIf="completeError" class="form-message form-message--error" role="alert">
+            {{ completeError }}
+          </p>
+        </form>
+      }
+    </div>
+
+    <app-auth-legal-footer variant="light"></app-auth-legal-footer>
+  </div>
+
+  @if (showForgotPassword) {
+    <div class="forgot-overlay" (click)="closeForgotPassword()">
+      <div class="forgot-panel" role="dialog" aria-labelledby="forgot-title" (click)="$event.stopPropagation()">
+        <div class="forgot-header">
+          <h2 id="forgot-title">Reset password</h2>
+          <button type="button" class="forgot-close" (click)="closeForgotPassword()" aria-label="Close">
+            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+
+        @if (forgotStep === 'identify') {
+          <p class="forgot-desc">
+            Enter your <strong>Student ID</strong> to start resetting your password.
+          </p>
+          <div class="forgot-form">
+            <label class="field__label" for="forgot-student-id">Student ID</label>
+            <input
+              id="forgot-student-id"
+              type="text"
+              class="field__input"
+              [(ngModel)]="forgotStudentId"
+              name="forgotStudentId"
+              placeholder="Your Student ID"
+              (keyup.enter)="submitForgotIdentify()" />
+          </div>
+        }
+
+        @if (forgotStep === 'verify') {
+          <p class="forgot-desc">
+            Account found for <strong>{{ forgotStudentName }}</strong>. Confirm your identity using the Gmail or phone number on your account.
+          </p>
+          @if (forgotMaskedGmail || forgotMaskedPhone) {
+            <div class="forgot-hints">
+              @if (forgotMaskedGmail) {
+                <p>Registered Gmail: <strong>{{ forgotMaskedGmail }}</strong></p>
+              }
+              @if (forgotMaskedPhone) {
+                <p>Registered phone: <strong>{{ forgotMaskedPhone }}</strong></p>
+              }
+            </div>
+          }
+          <div class="forgot-form">
+            <label class="field__label" for="forgot-contact">Gmail or phone number</label>
+            <input
+              id="forgot-contact"
+              type="text"
+              class="field__input"
+              [(ngModel)]="forgotContact"
+              name="forgotContact"
+              placeholder="Enter full Gmail or phone on file"
+              (keyup.enter)="submitForgotVerify()" />
+          </div>
+        }
+
+        @if (forgotStep === 'reset') {
+          <p class="forgot-desc">
+            Identity verified. Create a new password for <strong>{{ forgotStudentName }}</strong>.
+          </p>
+          <div class="forgot-form">
+            <div class="field">
+              <label class="field__label" for="forgot-new-password">New password</label>
+              <div class="password-row">
+                <input
+                  id="forgot-new-password"
+                  class="field__input"
+                  [type]="forgotShowPassword ? 'text' : 'password'"
+                  [(ngModel)]="forgotNewPassword"
+                  name="forgotNewPassword"
+                  placeholder="Min 8 characters"
+                  minlength="8" />
+                <button type="button" class="toggle-btn" (click)="forgotShowPassword = !forgotShowPassword">
+                  {{ forgotShowPassword ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="forgot-confirm-password">Confirm password</label>
+              <div class="password-row">
+                <input
+                  id="forgot-confirm-password"
+                  class="field__input"
+                  [type]="forgotShowConfirmPassword ? 'text' : 'password'"
+                  [(ngModel)]="forgotConfirmPassword"
+                  name="forgotConfirmPassword"
+                  placeholder="Re-enter password"
+                  minlength="8"
+                  (keyup.enter)="submitForgotReset()" />
+                <button type="button" class="toggle-btn" (click)="forgotShowConfirmPassword = !forgotShowConfirmPassword">
+                  {{ forgotShowConfirmPassword ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (forgotStep === 'done') {
+          <p class="forgot-desc forgot-desc--success">
+            {{ forgotSuccess }}
+          </p>
+        }
+
+        @if (forgotError) {
+          <p class="form-message form-message--error" role="alert">{{ forgotError }}</p>
+        }
+
+        <div class="forgot-actions">
+          @if (forgotStep === 'identify') {
+            <button type="button" class="forgot-btn forgot-btn--cancel" (click)="closeForgotPassword()">Cancel</button>
+            <button type="button" class="forgot-btn forgot-btn--submit" (click)="submitForgotIdentify()">Continue</button>
+          }
+          @if (forgotStep === 'verify') {
+            <button type="button" class="forgot-btn forgot-btn--cancel" (click)="forgotStep = 'identify'">Back</button>
+            <button type="button" class="forgot-btn forgot-btn--submit" (click)="submitForgotVerify()">Verify</button>
+          }
+          @if (forgotStep === 'reset') {
+            <button type="button" class="forgot-btn forgot-btn--cancel" (click)="forgotStep = 'verify'">Back</button>
+            <button
+              type="button"
+              class="forgot-btn forgot-btn--submit"
+              [disabled]="forgotNewPassword.length < 8 || forgotConfirmPassword.length < 8"
+              (click)="submitForgotReset()">
+              Reset password
+            </button>
+          }
+          @if (forgotStep === 'done') {
+            <button type="button" class="forgot-btn forgot-btn--submit forgot-btn--full" (click)="finishForgotAndLogin()">
+              Back to login
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</ion-content>

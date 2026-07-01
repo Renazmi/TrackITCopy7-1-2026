@@ -1,0 +1,162 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-outstanding-page">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="outstanding" (logoutRequest)="openLogoutConfirm()"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon name="trophy-outline" class="header-icon" aria-hidden="true"></ion-icon>
+              Outstanding Officers
+            </h1>
+            <p>
+              @if (canViewOutstandingStats) {
+                Officer rankings by organization — event participation and daily duties.
+              } @else {
+                Officer rankings by organization.
+              }
+            </p>
+          </div>
+        </header>
+
+        <section class="page-content">
+          @if (orgGroups.length === 0) {
+            <div class="outstanding-empty">
+              <p>No organizations found yet. Add one under Officers or Settings.</p>
+            </div>
+          } @else {
+            <div class="outstanding-panel">
+              <div class="outstanding-controls">
+                <div class="outstanding-controls__row">
+                  @if (showOutstandingMetricFilters) {
+                    <div class="outstanding-metric-list" role="tablist" aria-label="Ranking basis">
+                      @for (metric of metricFilters; track metric.id) {
+                        <button
+                          type="button"
+                          class="outstanding-metric-btn"
+                          role="tab"
+                          [class.outstanding-metric-btn--active]="activeMetric === metric.id"
+                          [attr.aria-selected]="activeMetric === metric.id"
+                          (click)="setMetric(metric.id)">
+                          {{ metric.label }}
+                        </button>
+                      }
+                    </div>
+                  }
+
+                  <label class="outstanding-search">
+                    <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                    <input
+                      type="search"
+                      [(ngModel)]="officerSearch"
+                      name="officerSearch"
+                      placeholder="Search officer" />
+                  </label>
+                </div>
+                @if (showOutstandingMetricFilters) {
+                  <p class="outstanding-metric-note">{{ metricLabel }}</p>
+                }
+              </div>
+
+              @if (!hasAnyOfficers && !officerSearch.trim()) {
+                <div class="outstanding-empty outstanding-empty--inline">
+                  <p>No officers assigned to any organization yet.</p>
+                </div>
+              }
+
+              <div class="outstanding-org-sections">
+                @for (group of orgGroups; track group.orgId) {
+                  <section class="outstanding-org-section" [attr.aria-label]="group.orgName + ' rankings'">
+                    <div class="outstanding-org-meta">
+                      <h2>{{ group.orgName }}</h2>
+                      <p>
+                        {{ group.officerCount }} officer{{ group.officerCount === 1 ? '' : 's' }}
+                        @if (canViewOutstandingStats && !isMobileLayout) {
+                          · {{ group.totalEvents }} events · {{ group.totalDays }} duty days
+                        }
+                      </p>
+                    </div>
+
+                    @if (getFilteredRankedOfficers(group).length === 0) {
+                      <p class="outstanding-no-results">
+                        @if (officerSearch.trim()) {
+                          No officers match your search in {{ group.orgName }}.
+                        } @else {
+                          No officers in {{ group.orgName }} yet.
+                        }
+                      </p>
+                    } @else {
+                      <div class="ranking-table-wrap">
+                        <table class="ranking-table">
+                          <thead>
+                            <tr>
+                              <th scope="col" class="col-rank">Rank</th>
+                              <th scope="col">Officer</th>
+                              <th scope="col">Position</th>
+                              <th scope="col">Year &amp; section</th>
+                              @if (showOutstandingStatColumns) {
+                                <th scope="col" class="col-num">Events</th>
+                                <th scope="col" class="col-num">Daily duties</th>
+                                <th scope="col" class="col-num">Overall</th>
+                              }
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (row of getFilteredRankedOfficers(group); track row.officer.id) {
+                              <tr>
+                                <td class="col-rank">
+                                  <span class="rank-cell">
+                                    <span class="rank-cell__number">#{{ row.rank }}</span>
+                                    <span
+                                      class="rank-change"
+                                      [class.rank-change--up]="row.rankChange > 0"
+                                      [class.rank-change--same]="row.rankChange === 0"
+                                      [class.rank-change--down]="row.rankChange < 0"
+                                      [attr.aria-label]="getRankChangeTitle(row)"
+                                      [title]="getRankChangeTitle(row)">
+                                      <span class="rank-change__icon" aria-hidden="true"></span>
+                                      <span class="rank-change__value">{{ formatRankChange(row.rankChange) }}</span>
+                                    </span>
+                                  </span>
+                                </td>
+                                <td class="col-name">{{ row.officer.name }}</td>
+                                <td>{{ row.officer.position }}</td>
+                                <td class="col-section">{{ row.officer.yearLevel }}{{ row.officer.section }}</td>
+                                @if (showOutstandingStatColumns) {
+                                  <td class="col-num">{{ row.officer.attendanceCount }}</td>
+                                  <td class="col-num">{{ row.officer.dailyAttendanceCount }}</td>
+                                  <td class="col-num col-overall">{{ getOfficerTotal(row.officer) }}</td>
+                                }
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    }
+                  </section>
+                }
+              </div>
+            </div>
+          }
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="logout-confirm-overlay" *ngIf="showLogoutConfirm" (click)="closeLogoutConfirm()">
+    <div class="logout-confirm-dialog" (click)="$event.stopPropagation()">
+      <div class="logout-confirm-header">
+        <ion-icon name="log-out-outline" class="logout-icon"></ion-icon>
+        <h3>Confirm Logout</h3>
+      </div>
+      <div class="logout-confirm-body">
+        <p>Are you sure you want to logout?</p>
+      </div>
+      <div class="logout-confirm-actions">
+        <button type="button" class="logout-btn logout-btn--cancel" (click)="closeLogoutConfirm()">Cancel</button>
+        <button type="button" class="logout-btn logout-btn--confirm" (click)="confirmLogout()">Logout</button>
+      </div>
+    </div>
+  </div>
+</ion-content>

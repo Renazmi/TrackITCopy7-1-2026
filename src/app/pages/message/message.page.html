@@ -1,0 +1,318 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-message">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="message" (logoutRequest)="openLogoutConfirm()"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon name="chatbubble-outline" class="header-icon" aria-hidden="true"></ion-icon>
+              Messages
+            </h1>
+            <p>Communicate with officers — mention by name, share events, or send QR codes.</p>
+          </div>
+        </header>
+
+        <section class="page-content page-content--chat">
+          <div class="chat-container">
+            <div class="chat-messages" #messagesContainer>
+              @for (msg of messages; track msg.id) {
+                <div class="chat-row" [class.chat-row--own]="isOwnMessage(msg)">
+                  <div class="chat-bubble" [class.chat-bubble--own]="isOwnMessage(msg)" [class.chat-bubble--other]="!isOwnMessage(msg)">
+                    <div class="chat-bubble-header">
+                      <span class="chat-sender">{{ msg.senderName }}</span>
+                      <span class="chat-role">{{ msg.senderRole === 'admin' ? 'Admin' : 'Officer' }}</span>
+                      <span class="chat-time">{{ formatTime(msg.timestamp) }}</span>
+                      <button
+                        type="button"
+                        class="chat-remove-btn"
+                        (click)="openRemoveMessageConfirm(msg)"
+                        [title]="getRemoveActionLabel(msg)"
+                        [attr.aria-label]="getRemoveActionLabel(msg) + ' message'">
+                        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                      </button>
+                    </div>
+
+                    @if (msg.sharedEvent) {
+                      <div class="chat-event-card">
+                        <div class="chat-event-card__label">Shared event</div>
+                        <strong>{{ msg.sharedEvent.title }}</strong>
+                        <p>{{ formatEventWhen(msg.sharedEvent) }}</p>
+                        <p>{{ msg.sharedEvent.where }}</p>
+                        <span class="chat-event-card__status">{{ msg.sharedEvent.status }}</span>
+                      </div>
+                    }
+
+                    @if (msg.qrCodeDataUrl) {
+                      <div class="chat-qr-card">
+                        <div class="chat-qr-card__label">Event QR code</div>
+                        @if (msg.qrEventTitle) {
+                          <strong>{{ msg.qrEventTitle }}</strong>
+                        }
+                        <img [src]="msg.qrCodeDataUrl" alt="Event QR code" class="chat-qr-card__image" />
+                        <p class="chat-qr-card__hint">Officers scan to time in and time out.</p>
+                      </div>
+                    }
+
+                    @if (msg.imageUrl) {
+                      <div class="chat-image-wrap">
+                        <img [src]="msg.imageUrl" alt="Attachment" class="chat-image" />
+                      </div>
+                    }
+
+                    @if (msg.videoUrl) {
+                      <div class="chat-video-wrap">
+                        <video [src]="msg.videoUrl" class="chat-video" controls playsinline></video>
+                      </div>
+                    }
+
+                    @if (msg.text) {
+                      <div class="chat-text">
+                        @for (seg of getMessageSegments(msg); track $index) {
+                          @if (seg.type === 'mention') {
+                            <span class="chat-mention">{{ seg.value }}</span>
+                          } @else {
+                            <span class="chat-plain">{{ seg.value }}</span>
+                          }
+                        }
+                      </div>
+                    }
+
+                    @if (msg.mentionedIds.length > 0) {
+                      <div class="chat-mentioned">
+                        Notified:
+                        @for (id of msg.mentionedIds; track id; let last = $last) {
+                          <span>{{ getMentionedLabel(id) }}{{ last ? '' : ', ' }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="chat-input-wrap">
+              @if (pendingSharedEvent) {
+                <div class="chat-pending-card">
+                  <div>
+                    <span class="chat-pending-card__label">Event</span>
+                    <strong>{{ pendingSharedEvent.title }}</strong>
+                  </div>
+                  <button type="button" class="chat-pending-remove" (click)="removePendingEvent()" aria-label="Remove event">
+                    <ion-icon name="close-circle-outline"></ion-icon>
+                  </button>
+                </div>
+              }
+
+              @if (pendingQrCodeDataUrl || pendingQrEventId) {
+                <div class="chat-pending-card chat-pending-card--qr">
+                  @if (pendingQrCodeDataUrl) {
+                    <img [src]="pendingQrCodeDataUrl" alt="QR preview" class="chat-pending-qr" />
+                  } @else {
+                    <span>Generating QR...</span>
+                  }
+                  <div>
+                    <span class="chat-pending-card__label">QR code</span>
+                    <strong>{{ pendingQrEventTitle }}</strong>
+                  </div>
+                  <button type="button" class="chat-pending-remove" (click)="removePendingQr()" aria-label="Remove QR">
+                    <ion-icon name="close-circle-outline"></ion-icon>
+                  </button>
+                </div>
+              }
+
+              @if (newMessageImageUrl) {
+                <div class="chat-preview-image">
+                  <img [src]="newMessageImageUrl" alt="Preview" />
+                  <button type="button" class="chat-preview-remove" (click)="removeMediaPreview()" aria-label="Remove image">
+                    <ion-icon name="close-circle-outline"></ion-icon>
+                  </button>
+                </div>
+              }
+
+              @if (newMessageVideoUrl) {
+                <div class="chat-preview-video">
+                  <video [src]="newMessageVideoUrl" class="chat-preview-video-el" controls playsinline></video>
+                  <button type="button" class="chat-preview-remove" (click)="removeMediaPreview()" aria-label="Remove video">
+                    <ion-icon name="close-circle-outline"></ion-icon>
+                  </button>
+                </div>
+              }
+
+              <div class="chat-input-row">
+                <button type="button" class="chat-input-btn" (click)="openMentionPicker()" title="Mention officer">
+                  <ion-icon name="at-outline"></ion-icon>
+                </button>
+
+                <div class="chat-attach-wrap">
+                  <button type="button" class="chat-input-btn" (click)="openAttachmentMenu()" title="Attach">
+                    <ion-icon name="attach-outline"></ion-icon>
+                  </button>
+                  @if (showAttachmentMenu) {
+                    <div class="chat-attach-backdrop" (click)="closeAttachmentMenu()"></div>
+                    <div class="chat-attach-menu" (click)="$event.stopPropagation()">
+                      <button type="button" class="chat-attach-item" (click)="openEventPicker()">
+                        <ion-icon name="calendar-outline"></ion-icon>
+                        <span>Share event</span>
+                      </button>
+                      <button type="button" class="chat-attach-item" (click)="openQrPicker()">
+                        <ion-icon name="qr-code-outline"></ion-icon>
+                        <span>Share event QR</span>
+                      </button>
+                      <button type="button" class="chat-attach-item" (click)="takePhoto()">
+                        <ion-icon name="camera-outline"></ion-icon>
+                        <span>Take photo</span>
+                      </button>
+                      <button type="button" class="chat-attach-item" (click)="takeVideo()">
+                        <ion-icon name="videocam-outline"></ion-icon>
+                        <span>Take video</span>
+                      </button>
+                      <button type="button" class="chat-attach-item" (click)="chooseFromFiles()">
+                        <ion-icon name="folder-open-outline"></ion-icon>
+                        <span>Choose file</span>
+                      </button>
+                    </div>
+                  }
+                  <input #capturePhotoInput type="file" accept="image/*" capture="environment" (change)="onImageSelected($event)" hidden />
+                  <input #captureVideoInput type="file" accept="video/*" capture="environment" (change)="onVideoSelected($event)" hidden />
+                  <input #filePickerInput type="file" accept="image/*,video/*" (change)="onFilePicked($event)" hidden />
+                </div>
+
+                <textarea
+                  #messageInput
+                  class="chat-input"
+                  [(ngModel)]="newMessageText"
+                  name="newMessageText"
+                  placeholder="Message officers... use @ to mention"
+                  rows="1"
+                  (input)="onMessageInput()"
+                  (keydown.enter)="$event.preventDefault(); sendMessage()"></textarea>
+
+                <button type="button" class="chat-input-btn chat-input-btn--send" (click)="sendMessage()" [disabled]="!canSend" title="Send">
+                  <ion-icon name="send-outline"></ion-icon>
+                </button>
+              </div>
+
+              @if (showMentionPicker) {
+                <div class="chat-picker">
+                  <div class="chat-picker__header">
+                    <span>Mention officer</span>
+                    <button type="button" class="chat-picker__close" (click)="closeMentionPicker()">
+                      <ion-icon name="close-circle-outline"></ion-icon>
+                    </button>
+                  </div>
+                  <input type="text" class="chat-picker__search" [(ngModel)]="mentionFilter" name="mentionFilter" placeholder="Search officer name..." />
+                  <div class="chat-picker__list">
+                    @for (officer of filteredOfficersForMention; track officer.id) {
+                      <button type="button" class="chat-picker__item" (click)="insertMention(officer)">
+                        <ion-icon name="person-outline"></ion-icon>
+                        <span class="chat-picker__name">{{ officer.mentionKey || officer.name }}</span>
+                        @if (officer.position) {
+                          <span class="chat-picker__meta">{{ officer.position }}</span>
+                        }
+                      </button>
+                    } @empty {
+                      <p class="chat-picker__empty">No officers match.</p>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (showEventPicker) {
+                <div class="chat-picker">
+                  <div class="chat-picker__header">
+                    <span>Share event</span>
+                    <button type="button" class="chat-picker__close" (click)="closeEventPicker()">
+                      <ion-icon name="close-circle-outline"></ion-icon>
+                    </button>
+                  </div>
+                  <input type="text" class="chat-picker__search" [(ngModel)]="eventPickerFilter" name="eventPickerFilter" placeholder="Search events..." />
+                  <div class="chat-picker__list">
+                    @for (event of filteredEventsForShare; track event.id) {
+                      <button type="button" class="chat-picker__item" (click)="attachEvent(event)">
+                        <ion-icon name="calendar-outline"></ion-icon>
+                        <span class="chat-picker__name">{{ event.title }}</span>
+                        <span class="chat-picker__meta">{{ event.whenDate }} · {{ event.status }}</span>
+                      </button>
+                    } @empty {
+                      <p class="chat-picker__empty">No events found.</p>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (showQrPicker) {
+                <div class="chat-picker">
+                  <div class="chat-picker__header">
+                    <span>Share event QR</span>
+                    <button type="button" class="chat-picker__close" (click)="closeQrPicker()">
+                      <ion-icon name="close-circle-outline"></ion-icon>
+                    </button>
+                  </div>
+                  <input type="text" class="chat-picker__search" [(ngModel)]="qrPickerFilter" name="qrPickerFilter" placeholder="Search events..." />
+                  <div class="chat-picker__list">
+                    @for (event of filteredEventsForQr; track event.id) {
+                      <button type="button" class="chat-picker__item" (click)="attachEventQr(event)">
+                        <ion-icon name="qr-code-outline"></ion-icon>
+                        <span class="chat-picker__name">{{ event.title }}</span>
+                        <span class="chat-picker__meta">{{ event.whenDate }}</span>
+                      </button>
+                    } @empty {
+                      <p class="chat-picker__empty">No active events with QR available.</p>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  @if (messageToRemove) {
+    <div class="message-dialog-overlay" (click)="closeRemoveMessageConfirm()">
+      <div class="message-dialog" (click)="$event.stopPropagation()">
+        <div class="message-dialog__header">
+          <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+          <h3>{{ getRemoveActionLabel(messageToRemove) }} message?</h3>
+        </div>
+        <div class="message-dialog__body">
+          <p>
+            @if (isOwnMessage(messageToRemove)) {
+              This will unsend your message for all officers. It cannot be recovered.
+            } @else {
+              This will permanently remove this message from the channel.
+            }
+          </p>
+          @if (messageToRemove.text) {
+            <p class="message-dialog__preview">"{{ messageToRemove.text }}"</p>
+          }
+        </div>
+        <div class="message-dialog__actions">
+          <button type="button" class="message-dialog-btn message-dialog-btn--cancel" (click)="closeRemoveMessageConfirm()">Cancel</button>
+          <button type="button" class="message-dialog-btn message-dialog-btn--danger" (click)="confirmRemoveMessage()">
+            {{ getRemoveActionLabel(messageToRemove) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="logout-confirm-overlay" *ngIf="showLogoutConfirm" (click)="closeLogoutConfirm()">
+    <div class="logout-confirm-dialog" (click)="$event.stopPropagation()">
+      <div class="logout-confirm-header">
+        <ion-icon name="log-out-outline" class="logout-icon"></ion-icon>
+        <h3>Confirm Logout</h3>
+      </div>
+      <div class="logout-confirm-body">
+        <p>Are you sure you want to logout?</p>
+      </div>
+      <div class="logout-confirm-actions">
+        <button type="button" class="logout-btn logout-btn--cancel" (click)="closeLogoutConfirm()">Cancel</button>
+        <button type="button" class="logout-btn logout-btn--confirm" (click)="confirmLogout()">Logout</button>
+      </div>
+    </div>
+  </div>
+</ion-content>

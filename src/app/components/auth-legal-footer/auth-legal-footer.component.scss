@@ -1,0 +1,212 @@
+.auth-legal {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 560px;
+  margin: 16px auto 0;
+  padding: 14px 0 6px;
+  text-align: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+
+  &__consent {
+    margin: 0 0 12px;
+    padding: 0 8px;
+    font-size: 0.72rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 8px;
+    margin: 6px 0 0;
+  }
+
+  &__link {
+    border: none;
+    background: transparent;
+    padding: 2px;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover {
+      color: rgba(255, 255, 255, 0.92);
+    }
+  }
+
+  &__sep {
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 0.7rem;
+    user-select: none;
+  }
+
+  &__copy {
+    margin: 0;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  &--light {
+    border-top-color: var(--ti-border, #e2e8f0);
+
+    .auth-legal__consent {
+      color: var(--ti-text-secondary, #5c6b7f);
+    }
+
+    .auth-legal__link {
+      color: var(--ti-text-muted, #94a3b8);
+
+      &:hover {
+        color: var(--ti-red, #e53935);
+      }
+    }
+
+    .auth-legal__sep {
+      color: var(--ti-text-muted, #94a3b8);
+    }
+
+    .auth-legal__copy {
+      color: var(--ti-text, #0f172a);
+    }
+  }
+}
+
+.auth-legal-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.auth-legal-modal__panel {
+  width: min(100%, 560px);
+  max-height: min(88dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--ti-surface, #fff);
+  color: var(--ti-text, #0f172a);
+  border-radius: 14px;
+  border: 1px solid var(--ti-border, #dde3ec);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.auth-legal-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--ti-border, #dde3ec);
+  background: linear-gradient(180deg, var(--ti-bg-subtle, #eef1f6), var(--ti-surface, #fff));
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ti-text, #0f172a);
+  }
+}
+
+.auth-legal-modal__updated {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--ti-text-muted, #94a3b8);
+}
+
+.auth-legal-modal__close {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ti-text-muted, #94a3b8);
+  cursor: pointer;
+  flex-shrink: 0;
+
+  ion-icon {
+    font-size: 1.4rem;
+  }
+
+  &:hover {
+    background: var(--ti-bg-subtle, #eef1f6);
+    color: var(--ti-text, #0f172a);
+  }
+}
+
+.auth-legal-modal__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.auth-legal-modal__section {
+  & + & {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ti-border, #dde3ec);
+  }
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--ti-text, #0f172a);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--ti-text-secondary, #5c6b7f);
+  }
+}
+
+.auth-legal-modal__footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--ti-border, #dde3ec);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.auth-legal-modal__done {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--ti-red, #e53935);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ti-red-dark, #c62828);
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-legal-modal__panel {
+    max-height: 92dvh;
+    border-radius: 12px;
+  }
+}

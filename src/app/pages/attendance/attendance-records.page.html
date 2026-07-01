@@ -1,0 +1,251 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="admin-login-page admin-attendance-records">
+  <div class="admin-login-wrapper">
+    <div class="admin-shell">
+      <app-admin-top-nav activePage="attendance-records"></app-admin-top-nav>
+
+      <main class="admin-shell__body page-main">
+        <header class="page-header">
+          <div>
+            <h1>
+              <ion-icon name="checkmark-circle-outline" class="header-icon"></ion-icon>
+              View attendance
+            </h1>
+            <p>Expand events to browse officers and student sections — all on one page.</p>
+          </div>
+        </header>
+
+        <section class="page-content">
+          <div class="attendance-filters">
+            <div class="filter-group">
+              <label for="filter-date-from" class="filter-label">Date from</label>
+              <input id="filter-date-from" type="date" class="filter-input" [(ngModel)]="filterDateFrom" name="filterDateFrom" />
+            </div>
+            <div class="filter-group">
+              <label for="filter-date-to" class="filter-label">Date to</label>
+              <input id="filter-date-to" type="date" class="filter-input" [(ngModel)]="filterDateTo" name="filterDateTo" />
+            </div>
+            <div class="filter-group">
+              <label for="filter-event-name" class="filter-label">Event name</label>
+              <input id="filter-event-name" type="text" class="filter-input" [(ngModel)]="filterEventName" name="filterEventName" placeholder="Search event..." />
+            </div>
+            <div class="filter-group">
+              <label for="filter-officer-name" class="filter-label">Officer name</label>
+              <input id="filter-officer-name" type="text" class="filter-input" [(ngModel)]="filterOfficerName" name="filterOfficerName" placeholder="Search officer..." />
+            </div>
+          </div>
+
+          <div class="attendance-accordion" role="tree" aria-label="Event attendance">
+            @for (event of getFilteredEvents(); track event.id) {
+              <div class="acc-item acc-item--event" [class.acc-item--open]="isEventExpanded(event.id)">
+                <button
+                  type="button"
+                  class="acc-trigger acc-trigger--event"
+                  [attr.aria-expanded]="isEventExpanded(event.id)"
+                  [attr.aria-controls]="'panel-event-' + event.id"
+                  (click)="toggleEventExpanded(event.id)">
+                  <span class="acc-trigger__chevron" [class.acc-trigger__chevron--open]="isEventExpanded(event.id)">
+                    <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                  </span>
+                  <span class="acc-trigger__main">
+                    <span class="acc-trigger__title">{{ event.title }}</span>
+                    <span class="acc-trigger__meta">
+                      <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                      {{ event.whenDate }} · {{ formatEventTime(event.whenTime) }}
+                      <span class="acc-trigger__meta-sep">·</span>
+                      <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                      {{ event.where || '—' }}
+                    </span>
+                  </span>
+                  <span class="acc-trigger__badges">
+                    <span class="acc-badge acc-badge--officers">{{ formatCount(getEventOfficerCounts(event)) }} officers</span>
+                    <span class="acc-badge acc-badge--present">{{ formatCount(getEventStudentCounts(event.id)) }} students</span>
+                  </span>
+                </button>
+
+                @if (isEventExpanded(event.id)) {
+                <div
+                  class="acc-panel acc-panel--open"
+                  [id]="'panel-event-' + event.id"
+                  role="group">
+                  <div class="acc-panel__inner acc-panel__inner--event">
+                    <!-- Level 1: Officers group -->
+                    <div class="acc-item acc-item--group" [class.acc-item--open]="isExpanded(officersGroupKey(event.id))">
+                      <button
+                        type="button"
+                        class="acc-trigger acc-trigger--group"
+                        [attr.aria-expanded]="isExpanded(officersGroupKey(event.id))"
+                        [attr.aria-controls]="'panel-officers-' + event.id"
+                        (click)="toggleExpanded(officersGroupKey(event.id), $event)">
+                        <span class="acc-trigger__chevron" [class.acc-trigger__chevron--open]="isExpanded(officersGroupKey(event.id))">
+                          <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                        </span>
+                        <span class="acc-trigger__icon acc-trigger__icon--officers">
+                          <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+                        </span>
+                        <span class="acc-trigger__label">Officers</span>
+                        <span class="acc-badge acc-badge--officers">{{ formatCount(getEventOfficerCounts(event)) }}</span>
+                      </button>
+
+                      @if (isExpanded(officersGroupKey(event.id))) {
+                      <div
+                        class="acc-panel acc-panel--nested acc-panel--open"
+                        [id]="'panel-officers-' + event.id"
+                        role="group">
+                        <div class="acc-panel__inner acc-panel__inner--table">
+                          @if (getOfficerAttendanceRows(event.id).length > 0) {
+                            <div class="table-wrap">
+                              <table class="attendance-table officers-table">
+                                <thead>
+                                  <tr>
+                                    <th>Officer</th>
+                                    <th>Organization</th>
+                                    <th>Position</th>
+                                    <th>Year &amp; section</th>
+                                    <th class="th-time">Time in</th>
+                                    <th class="th-time">Time out</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  @for (row of getOfficerAttendanceRows(event.id); track row.officerId) {
+                                    <tr>
+                                      <td>
+                                        <div class="cell-officer cell-officer--profile">
+                                          @if (row.profilePictureUrl) {
+                                            <img [src]="row.profilePictureUrl" alt="" class="officer-avatar" />
+                                          } @else {
+                                            <ion-icon name="person-circle-outline" class="cell-avatar"></ion-icon>
+                                          }
+                                          <span class="officer-name">{{ row.name }}</span>
+                                        </div>
+                                      </td>
+                                      <td>{{ row.organization }}</td>
+                                      <td>{{ row.position }}</td>
+                                      <td>{{ row.yearSection }}</td>
+                                      <td class="cell-time">{{ formatTime(row.timedInAt) }}</td>
+                                      <td class="cell-time">{{ row.timedOutAt != null ? formatTime(row.timedOutAt) : '—' }}</td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          } @else {
+                            <p class="acc-empty">No officers recorded for this event.</p>
+                          }
+                        </div>
+                      </div>
+                      }
+                    </div>
+
+                    <!-- Level 1: Student sections group -->
+                    <div class="acc-item acc-item--group" [class.acc-item--open]="isExpanded(studentsGroupKey(event.id))">
+                      <button
+                        type="button"
+                        class="acc-trigger acc-trigger--group"
+                        [attr.aria-expanded]="isExpanded(studentsGroupKey(event.id))"
+                        [attr.aria-controls]="'panel-students-' + event.id"
+                        (click)="toggleExpanded(studentsGroupKey(event.id), $event)">
+                        <span class="acc-trigger__chevron" [class.acc-trigger__chevron--open]="isExpanded(studentsGroupKey(event.id))">
+                          <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                        </span>
+                        <span class="acc-trigger__icon acc-trigger__icon--students">
+                          <ion-icon name="school-outline" aria-hidden="true"></ion-icon>
+                        </span>
+                        <span class="acc-trigger__label">Student sections</span>
+                        <span class="acc-badge acc-badge--present">{{ formatCount(getEventStudentCounts(event.id)) }}</span>
+                      </button>
+
+                      @if (isExpanded(studentsGroupKey(event.id))) {
+                      <div
+                        class="acc-panel acc-panel--nested acc-panel--open"
+                        [id]="'panel-students-' + event.id"
+                        role="group">
+                        <div class="acc-panel__inner">
+                          @if (getAttendeesBySection(event.id).length > 0) {
+                            @for (sec of getAttendeesBySection(event.id); track sec.section) {
+                              <!-- Level 2: Student section -->
+                              <div class="acc-item acc-item--sub" [class.acc-item--open]="isExpanded(studentSectionKey(event.id, sec.section))">
+                                <div class="acc-sub-row">
+                                  <button
+                                    type="button"
+                                    class="acc-trigger acc-trigger--sub"
+                                    [attr.aria-expanded]="isExpanded(studentSectionKey(event.id, sec.section))"
+                                    [attr.aria-controls]="'panel-sec-' + event.id + '-' + sec.section"
+                                    (click)="toggleExpanded(studentSectionKey(event.id, sec.section), $event)">
+                                    <span class="acc-trigger__chevron" [class.acc-trigger__chevron--open]="isExpanded(studentSectionKey(event.id, sec.section))">
+                                      <ion-icon name="chevron-down-outline" aria-hidden="true"></ion-icon>
+                                    </span>
+                                    <span class="acc-trigger__label">Section {{ sec.section }}</span>
+                                    <span class="acc-badge acc-badge--sm acc-badge--present">Present: {{ sec.count }}/{{ sec.total }}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="btn-download-excel"
+                                    (click)="downloadSectionAttendeesExcel(event.id, sec.section, event.title); $event.stopPropagation()"
+                                    [disabled]="sec.count === 0"
+                                    title="Download section attendance (Excel)">
+                                    <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
+                                    <span>Excel</span>
+                                  </button>
+                                </div>
+
+                                @if (isExpanded(studentSectionKey(event.id, sec.section))) {
+                                <div
+                                  class="acc-panel acc-panel--nested acc-panel--open"
+                                  [id]="'panel-sec-' + event.id + '-' + sec.section"
+                                  role="group">
+                                  <div class="acc-panel__inner acc-panel__inner--table">
+                                    @if (sec.entries.length > 0) {
+                                      <div class="table-wrap">
+                                        <table class="students-table students-table--compact">
+                                          <thead>
+                                            <tr>
+                                              <th class="th-selfie">Photo</th>
+                                              <th>Name</th>
+                                              <th>Student ID</th>
+                                              <th class="th-time">Time in</th>
+                                              <th class="th-time">Time out</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody>
+                                            @for (student of sec.entries; track student.studentId) {
+                                              <tr>
+                                                <td class="cell-selfie">
+                                                  <img [src]="student.imageUrl || placeholderSelfie" alt="" class="selfie-thumb selfie-thumb--sm" />
+                                                </td>
+                                                <td>{{ student.name }}</td>
+                                                <td>{{ student.studentId }}</td>
+                                                <td class="cell-time">{{ formatTime(student.timedInAt) }}</td>
+                                                <td class="cell-time">{{ student.timedOutAt != null ? formatTime(student.timedOutAt) : '—' }}</td>
+                                              </tr>
+                                            }
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                    } @else {
+                                      <p class="acc-empty">No students in this section for this event.</p>
+                                    }
+                                  </div>
+                                </div>
+                                }
+                              </div>
+                            }
+                          } @else {
+                            <p class="acc-empty">No attendees recorded for this event.</p>
+                          }
+                        </div>
+                      </div>
+                      }
+                    </div>
+                  </div>
+                </div>
+                }
+              </div>
+            } @empty {
+              <p class="no-events">No events match the current filters.</p>
+            }
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</ion-content>

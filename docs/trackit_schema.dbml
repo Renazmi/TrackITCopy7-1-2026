@@ -1,0 +1,163 @@
+// Use DBML to define your database structure
+// Docs: https://dbml.dbdiagram.io/docs
+// TrackIT – Admin dashboard: organizations, officers, events, attendance, reports, chat
+
+Table organizations {
+  id integer [primary key]
+  name varchar [note: 'e.g. Tera, Obra']
+  logo_url varchar
+}
+
+Table officers {
+  id integer [primary key]
+  name varchar
+  position varchar [note: 'e.g. President, Secretary']
+  email varchar
+  year_level varchar
+  section varchar [note: 'e.g. A, B, C, D']
+  attendance_count integer
+  daily_attendance_count integer
+  organization_id integer [not null]
+  student_id varchar
+  phone varchar
+  profile_picture_url varchar
+  bio text
+  achievements varchar [note: 'JSON or comma-separated']
+  hobby varchar
+  created_at timestamp
+}
+
+Table events {
+  id integer [primary key]
+  title varchar
+  when_date varchar [note: 'YYYY-MM-DD']
+  when_time varchar [note: 'HH:mm']
+  where varchar [note: 'Venue/location']
+  assign_all boolean [note: 'If true all officers assigned']
+  officers_attended integer
+  attendees_scanned integer
+  officers_timed_in integer
+  officers_timed_out integer
+  attendees_timed_in integer
+  attendees_timed_out integer
+  status varchar [note: 'upcoming | current | previous']
+  created_at timestamp
+  image_url varchar
+  cancelled boolean
+  expire_qr_when_event_done boolean
+  time_in_window_start varchar
+  time_in_window_end varchar
+  late_threshold varchar
+}
+
+Table event_officers {
+  event_id integer [not null]
+  officer_id integer [not null]
+  created_at timestamp
+}
+
+Table sections {
+  code varchar [primary key, note: 'e.g. 1A, 2B']
+  year integer
+  section varchar [note: 'Letter A-D']
+}
+
+Table roster_students {
+  id integer [primary key]
+  name varchar
+  student_id varchar
+  section varchar [note: 'Section code, links to sections.code']
+}
+
+Table reports {
+  id integer [primary key]
+  officer_id integer [not null]
+  officer_name varchar
+  officer_position varchar
+  type varchar [note: 'minutes | accomplishment | other']
+  title varchar
+  content text
+  created_at timestamp
+  event_id integer
+  event_title varchar
+}
+
+Table officer_attendance_records {
+  id integer [primary key]
+  event_id integer [not null]
+  officer_id integer [not null]
+  officer_name varchar
+  section varchar
+  timed_in_at timestamp
+  timed_out_at timestamp
+}
+
+Table attendee_attendance_records {
+  id integer [primary key]
+  event_id integer [not null]
+  section varchar
+  name varchar
+  student_id varchar
+  timed_in_at timestamp
+  timed_out_at timestamp
+  image_url varchar [note: 'Selfie URL']
+}
+
+Table audit_entries {
+  id integer [primary key]
+  timestamp timestamp
+  user varchar [note: 'Admin who performed action']
+  action varchar
+  details text
+}
+
+Table co_admins {
+  email varchar [primary key]
+  password varchar
+  display_name varchar
+}
+
+Table chat_participants {
+  id integer [primary key, note: 'Admin=0 or officer id']
+  name varchar
+  role varchar [note: 'admin | officer']
+  position varchar
+  year_level varchar
+  section varchar
+  mention_key varchar [note: 'e.g. Name - 3D for @mentions']
+}
+
+Table chat_messages {
+  id integer [primary key]
+  sender_id integer [not null]
+  sender_name varchar
+  sender_role varchar
+  text text
+  image_url varchar
+  video_url varchar
+  timestamp timestamp
+}
+
+Table chat_message_mentions {
+  message_id integer [not null]
+  participant_id integer [not null]
+}
+
+Ref: officers.organization_id > organizations.id
+
+Ref: event_officers.event_id > events.id
+Ref: event_officers.officer_id > officers.id
+
+Ref: roster_students.section > sections.code
+
+Ref: reports.officer_id > officers.id
+Ref: reports.event_id > events.id
+
+Ref: officer_attendance_records.event_id > events.id
+Ref: officer_attendance_records.officer_id > officers.id
+
+Ref: attendee_attendance_records.event_id > events.id
+
+Ref: chat_messages.sender_id > chat_participants.id
+Ref: chat_message_mentions.message_id > chat_messages.id
+Ref: chat_message_mentions.participant_id > chat_participants.id

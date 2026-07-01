@@ -1,0 +1,172 @@
+@use './trackit-tokens';
+
+@mixin page-shell() {
+  --background: var(--ti-bg);
+  --ion-background-color: var(--ti-bg);
+  --ion-text-color: var(--ti-text);
+  color: var(--ti-text);
+  font-family: var(--ti-font);
+
+  .admin-login-wrapper {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 80% 50% at 100% 0%, rgba(229, 57, 53, 0.07), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 0% 100%, rgba(10, 15, 26, 0.04), transparent 50%),
+      var(--ti-bg);
+  }
+
+  .bg-layers {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+    opacity: 0.5;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 39px,
+        rgba(10, 15, 26, 0.018) 39px,
+        rgba(10, 15, 26, 0.018) 40px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 39px,
+        rgba(10, 15, 26, 0.018) 39px,
+        rgba(10, 15, 26, 0.018) 40px
+      );
+  }
+
+  .network-connections { opacity: 0.12; }
+  .connection { stroke: rgba(10, 15, 26, 0.05); animation: none; }
+  .connection:nth-child(odd), .connection--hub { stroke: rgba(229, 57, 53, 0.1); }
+  .network-nodes { opacity: 0.35; }
+  .node--hub { background: var(--ti-red); box-shadow: 0 0 0 5px var(--ti-red-soft); }
+  .node--hub-secondary { background: var(--ti-black); }
+  .glow-circle { display: none; }
+
+  .admin-shell {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    height: 100%;
+  }
+
+  // Shared modals
+  .modal-overlay,
+  .logout-confirm-overlay,
+  .report-modal-overlay,
+  .view-section-overlay,
+  .remove-section-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 15, 26, 0.45);
+    backdrop-filter: blur(6px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: ti-fade-in 0.2s ease-out;
+  }
+
+  .modal-dialog,
+  .logout-confirm-dialog,
+  .report-modal,
+  .view-section-dialog,
+  .remove-section-dialog,
+  .report-delete-dialog {
+    background: var(--ti-surface);
+    border: 1px solid var(--ti-border);
+    border-radius: var(--ti-radius-lg);
+    box-shadow: var(--ti-shadow-lg);
+    animation: ti-slide-up 0.28s var(--ti-ease-spring);
+  }
+
+  .logout-confirm-dialog,
+  .modal-dialog {
+    padding: 28px;
+    min-width: min(340px, 100%);
+    max-width: min(440px, calc(100vw - 32px));
+    width: 100%;
+  }
+
+  .logout-confirm-header,
+  .modal-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--ti-border);
+
+    h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--ti-text);
+      letter-spacing: -0.02em;
+    }
+
+    .logout-icon, .modal-icon {
+      font-size: 1.6rem;
+      color: var(--ti-red);
+      padding: 8px;
+      background: var(--ti-red-soft);
+      border-radius: 10px;
+    }
+  }
+
+  .logout-confirm-body, .modal-body {
+    margin-bottom: 24px;
+    p { margin: 0; color: var(--ti-text-secondary); line-height: 1.6; font-size: 0.92rem; }
+  }
+
+  .logout-confirm-actions, .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .logout-btn, .modal-btn {
+    padding: 11px 20px;
+    border-radius: var(--ti-radius-sm);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s var(--ti-ease);
+    font-family: inherit;
+
+    &--cancel {
+      background: var(--ti-surface);
+      color: var(--ti-text-secondary);
+      border: 1px solid var(--ti-border);
+      &:hover { background: var(--ti-bg-subtle); color: var(--ti-text); }
+    }
+
+    &--confirm, &--submit, &--delete, &--save {
+      background: var(--ti-red-gradient);
+      color: #fff;
+      border: none;
+      box-shadow: 0 2px 8px rgba(229, 57, 53, 0.3);
+      &:hover { box-shadow: 0 4px 14px rgba(229, 57, 53, 0.4); transform: translateY(-1px); }
+    }
+  }
+
+  @keyframes ti-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ti-slide-up { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+}

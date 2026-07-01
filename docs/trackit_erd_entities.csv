@@ -1,0 +1,93 @@
+Entity,Attribute,DataType,Key,References,Description
+Organization,id,number,PK,,Unique organization identifier
+Organization,name,string,,,Organization name (e.g. Tera, Obra)
+Organization,logoUrl,string,,,Optional logo URL
+Officer,id,number,PK,,Unique officer identifier
+Officer,name,string,,,Full name
+Officer,position,string,,,Role (e.g. President, Secretary)
+Officer,email,string,,,Email address
+Officer,yearLevel,string,,,Year level (1-4)
+Officer,section,string,,,Section (e.g. A, B, C, D)
+Officer,attendanceCount,number,,,Total attendance count
+Officer,dailyAttendanceCount,number,,,Daily attendance count
+Officer,organizationId,number,FK,Organization.id,Organization the officer belongs to
+Officer,studentId,string,,,Optional student ID
+Officer,phone,string,,,Optional phone
+Officer,profilePictureUrl,string,,,Optional profile image URL
+Officer,bio,string,,,Optional bio
+Officer,achievements,string[],,,Optional achievements list
+Officer,hobby,string,,,Optional hobby
+Event,id,number,PK,,Unique event identifier
+Event,title,string,,,Event title
+Event,whenDate,string,,,Date (YYYY-MM-DD)
+Event,whenTime,string,,,Time (HH:mm)
+Event,where,string,,,Venue/location
+Event,assignAll,boolean,,,If true all officers are assigned
+Event,assignedOfficerIds,number[],FK,Officer.id,Officers assigned to this event (M:N)
+Event,officersAttended,number,,,Count of officers who attended
+Event,attendeesScanned,number,,,Count of attendees scanned
+Event,officersTimedIn,number,,,Officers timed in
+Event,officersTimedOut,number,,,Officers timed out
+Event,attendeesTimedIn,number,,,Attendees timed in
+Event,attendeesTimedOut,number,,,Attendees timed out
+Event,status,string,,,upcoming | current | previous
+Event,createdAt,number,,,Creation timestamp
+Event,imageUrl,string,,,Optional event image URL
+Event,cancelled,boolean,,,Whether event is cancelled
+Event,expireQrWhenEventDone,boolean,,,QR expires when event is done
+Event,timeInWindowStart,string,,,On-time window start (HH:mm)
+Event,timeInWindowEnd,string,,,On-time window end (HH:mm)
+Event,lateThreshold,string,,,Time after which scans are late (HH:mm)
+Section,code,string,,,Section code (e.g. 1A 2B)
+Section,year,number,,,Year (1-4)
+Section,section,string,,,Letter (A-D)
+RosterStudent,name,string,,,Student name
+RosterStudent,studentId,string,,,Student ID
+RosterStudent,section,string,,,Section code (links to Section)
+Report,id,number,PK,,Unique report identifier
+Report,officerId,number,FK,Officer.id,Officer who submitted
+Report,officerName,string,,,Officer name (denormalized)
+Report,officerPosition,string,,,Position (e.g. President)
+Report,type,string,,,minutes | accomplishment | other
+Report,title,string,,,Report title
+Report,content,string,,,Report body
+Report,createdAt,number,,,Creation timestamp
+Report,eventId,number,FK,Event.id,Optional linked event
+Report,eventTitle,string,,,Event title (denormalized)
+OfficerAttendanceRecord,eventId,number,FK,Event.id,Event for this record
+OfficerAttendanceRecord,officerId,number,FK,Officer.id,Officer who attended
+OfficerAttendanceRecord,officerName,string,,,Officer name (denormalized)
+OfficerAttendanceRecord,section,string,,,Officer section
+OfficerAttendanceRecord,timedInAt,number,,,Time-in timestamp
+OfficerAttendanceRecord,timedOutAt,number,,,Optional time-out timestamp
+AttendeeAttendanceRecord,eventId,number,FK,Event.id,Event for this record
+AttendeeAttendanceRecord,section,string,,,Attendee section (e.g. 3D)
+AttendeeAttendanceRecord,name,string,,,Attendee name
+AttendeeAttendanceRecord,studentId,string,,,Student ID
+AttendeeAttendanceRecord,timedInAt,number,,,Time-in timestamp
+AttendeeAttendanceRecord,timedOutAt,number,,,Optional time-out timestamp
+AttendeeAttendanceRecord,imageUrl,string,,,Optional selfie URL
+AuditEntry,id,number,PK,,Unique audit log ID
+AuditEntry,timestamp,number,,,When the action occurred
+AuditEntry,user,string,,,Admin/user who performed action
+AuditEntry,action,string,,,Action type (e.g. add officer)
+AuditEntry,details,string,,,Additional details
+CoAdmin,email,string,,,Co-admin login email
+CoAdmin,password,string,,,Co-admin password (stored)
+CoAdmin,displayName,string,,,Display name
+ChatParticipant,id,number,PK,,Participant ID (admin=0 or officer id)
+ChatParticipant,name,string,,,Display name
+ChatParticipant,role,string,,,admin | officer
+ChatParticipant,position,string,,,Officer position
+ChatParticipant,yearLevel,string,,,Year level
+ChatParticipant,section,string,,,Section
+ChatParticipant,mentionKey,string,,,For @mentions (e.g. Name - 3D)
+ChatMessage,id,number,PK,,Unique message ID
+ChatMessage,senderId,number,FK,ChatParticipant.id,Who sent the message
+ChatMessage,senderName,string,,,Sender name (denormalized)
+ChatMessage,senderRole,string,,,admin | officer
+ChatMessage,text,string,,,Message text
+ChatMessage,imageUrl,string,,,Optional image URL
+ChatMessage,videoUrl,string,,,Optional video URL
+ChatMessage,mentionedIds,number[],FK,ChatParticipant.id,@mentioned participant IDs
+ChatMessage,timestamp,number,,,When sent

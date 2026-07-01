@@ -1,0 +1,630 @@
+// TrackIT — responsive layout (phones, tablets, desktops)
+// Viewport guard can be re-enabled via ADMIN_VIEWPORT_RESTRICTION_ENABLED in viewport.ts.
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: clip;
+}
+
+// —— Admin shell: readable type & no horizontal bleed ——
+.admin-login-page:has(.admin-shell) {
+  .admin-login-wrapper {
+    min-height: 100dvh;
+    height: 100dvh;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .admin-shell {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .admin-shell__body,
+  .dashboard-main,
+  .officers-main,
+  .ranking-main,
+  .page-main {
+    max-width: 100%;
+    min-width: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  // Long words / emails must not blow out layout
+  p,
+  td,
+  th,
+  .audit-col,
+  .officer-name-cell,
+  .event-title,
+  .report-title {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .page-header,
+  .dash-header,
+  .officers-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  // Scrollable data tables on narrow screens
+  .officers-table-wrap,
+  .previous-officers-table-wrap,
+  .reports-table-wrap,
+  .accounts-table-wrap,
+  .table-wrap,
+  .audit-table,
+  .students-table-wrap,
+  .ranking-table-wrap,
+  .events-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  // Modals & dialogs
+  .modal-overlay,
+  .logout-confirm-overlay,
+  .voting-modal-backdrop,
+  .report-modal-overlay,
+  .view-section-overlay,
+  .remove-section-overlay,
+  .settings-dialog-overlay {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    align-items: center;
+  }
+
+  .modal-dialog,
+  .logout-confirm-dialog,
+  .report-modal,
+  .report-delete-dialog,
+  .view-section-dialog,
+  .remove-section-dialog,
+  .voting-modal,
+  .settings-dialog {
+    width: min(100%, 720px);
+    max-width: 100%;
+    max-height: min(92dvh, 900px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  // Touch-friendly controls (44px min tap target)
+  button,
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .voting-filter,
+  .voting-mode-tab,
+  .admin-top-nav__link,
+  .admin-top-nav__notify {
+    min-height: 44px;
+  }
+
+  .admin-top-nav__link {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+
+// —— Tablet ——
+@media (max-width: 1100px) {
+  .admin-login-page:has(.admin-shell) {
+    .dash-panels {
+      grid-template-columns: 1fr;
+    }
+
+    .dashboard-panel--events,
+    .dashboard-panel--reports {
+      grid-row: auto;
+      grid-column: auto;
+    }
+
+    .voting-workspace {
+      grid-template-columns: 1fr;
+    }
+
+    .voting-sidebar {
+      position: static;
+      max-height: none;
+    }
+
+    .reports-summary,
+    .activity-log-summary,
+    .officers-overview {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-login-page:has(.admin-shell) {
+    .dash-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .officers-header__actions {
+      width: 100%;
+    }
+
+    .officers-header__actions .btn {
+      flex: 0 0 auto;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .org-panel__header {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .org-panel__brand {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    .reports-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .reports-toolbar__secondary {
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .reports-officer-select,
+    .reports-search {
+      width: 100%;
+      max-width: none;
+    }
+
+    .accounts-toolbar,
+    .accounts-filters {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+}
+
+// —— Mobile ——
+@media (max-width: 768px) {
+  .admin-login-page:has(.admin-shell) {
+    .page-header,
+    .dash-header,
+    .officers-header {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .page-header h1,
+    .dash-header__title,
+    .officers-header__title {
+      font-size: clamp(1.2rem, 5vw, 1.4rem);
+      line-height: 1.25;
+    }
+
+    .page-header p,
+    .dash-header__subtitle,
+    .officers-header__subtitle {
+      font-size: 0.88rem;
+      max-width: none;
+    }
+
+    .page-header .header-icon {
+      font-size: 1.5rem;
+    }
+
+    .dash-header__date {
+      align-self: flex-start;
+      font-size: 0.78rem;
+      padding: 8px 12px;
+    }
+
+    .page-header .btn-add-report,
+    .page-header .audit-reset-btn,
+    .officers-header__actions .btn {
+      width: 100%;
+      flex: 0 0 auto;
+    }
+
+    .metric-card {
+      padding: 14px;
+      min-height: auto;
+
+      &__value {
+        font-size: 1.4rem;
+      }
+    }
+
+    .panel-header {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .panel-link {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .voting-modal__dates {
+      grid-template-columns: 1fr;
+    }
+
+    .voting-detail__summary,
+    .voting-main__head,
+    .voting-detail__body,
+    .voting-main__body {
+      padding-left: 14px;
+      padding-right: 14px;
+    }
+
+    .voting-main__head {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .activity-log-search {
+      max-width: none;
+    }
+
+    .activity-log-panel {
+      padding: 14px 12px;
+    }
+
+    .audit-row {
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 12px 14px;
+    }
+
+    .audit-col--details {
+      grid-column: 1 / -1;
+    }
+
+    .audit-row--head {
+      display: none;
+    }
+
+    .audit-row:not(.audit-row--empty) .audit-col--datetime::before {
+      content: 'Date & time';
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ti-text-muted);
+      margin-bottom: 2px;
+    }
+
+    .audit-row:not(.audit-row--empty) .audit-col--user::before {
+      content: 'User';
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ti-text-muted);
+      margin-bottom: 2px;
+    }
+
+    .audit-row:not(.audit-row--empty) .audit-col--action::before {
+      content: 'Action';
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ti-text-muted);
+      margin-bottom: 2px;
+    }
+
+    .modal-dialog,
+    .logout-confirm-dialog {
+      min-width: 0 !important;
+      width: 100%;
+      padding: 20px 16px;
+      border-radius: 14px;
+    }
+
+    .modal-actions,
+    .logout-confirm-actions {
+      flex-direction: column-reverse;
+
+      .modal-btn,
+      .logout-btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    .view-section-dialog {
+      width: 100%;
+      min-height: auto;
+      max-height: 94dvh;
+    }
+
+    .events-publish-grid,
+    .publish-form-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+
+  .admin-top-nav__logout-overlay {
+    padding: 16px;
+  }
+
+  .admin-top-nav__logout-dialog {
+    width: 100%;
+    padding: 22px 18px;
+  }
+
+  .admin-top-nav__logout-actions {
+    flex-direction: column-reverse;
+
+    .admin-top-nav__logout-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}
+
+// —— Small phones ——
+@media (max-width: 480px) {
+  .admin-login-page:has(.admin-shell) {
+    .dash-metrics,
+    .officers-overview {
+      grid-template-columns: 1fr;
+    }
+
+    .overview-stat__value,
+    .activity-log-stat__value {
+      font-size: 1.25rem;
+    }
+
+    .voting-mode-tabs,
+    .voting-filters,
+    .reports-filters {
+      gap: 6px;
+    }
+
+    .voting-mode-tab,
+    .voting-filter,
+    .reports-filter {
+      flex: 1 1 auto;
+      text-align: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      padding: 8px 10px;
+    }
+
+    .org-panel__name-row {
+      flex-wrap: wrap;
+    }
+
+    .org-panel__name-input {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .quick-slate-import__head {
+      flex-direction: column;
+    }
+
+    .ballot-card {
+      padding: 16px;
+    }
+  }
+}
+
+// —— Auth / student login ——
+@media (max-width: 768px) {
+  .auth-card__main {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .slider-ui {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 14px;
+  }
+
+  .slider-ui__pane-inner {
+    max-width: 100%;
+  }
+
+  .input-line input {
+    font-size: 16px; // prevents iOS zoom on focus
+  }
+}
+
+@media (max-width: 480px) {
+  .student-login {
+    align-items: flex-start;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-left))
+      max(16px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-right));
+  }
+
+  .student-login__card {
+    padding: 22px 16px;
+  }
+
+  .field__input {
+    font-size: 16px;
+  }
+}
+
+// —— iPhone 7 / SE / small phones (375px and below) ——
+@media (max-width: 390px) {
+  .admin-login-page:has(.admin-shell) {
+    .page-header,
+    .dash-header,
+    .officers-header {
+      gap: 10px;
+    }
+
+    .page-header h1,
+    .dash-header__title,
+    .officers-header__title {
+      font-size: 1.15rem;
+    }
+
+    .page-header p,
+    .dash-header__subtitle,
+    .officers-header__subtitle {
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .officers-header__actions,
+    .page-header .btn-add-report {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      gap: 8px;
+    }
+
+    .officers-header__actions .btn:first-child,
+    .page-header .btn-add-report:first-child {
+      grid-column: 1 / -1;
+    }
+
+    .officers-header__actions .btn,
+    .page-header .btn-add-report,
+    .page-header .audit-reset-btn {
+      width: 100%;
+      flex: none;
+      justify-content: center;
+      padding: 11px 12px;
+      font-size: 0.8rem;
+    }
+
+    .metric-card,
+    .overview-stat,
+    .activity-log-stat {
+      padding: 12px;
+    }
+
+    .metric-card__value,
+    .overview-stat__value,
+    .activity-log-stat__value {
+      font-size: 1.15rem;
+    }
+
+    .org-panel__header {
+      padding: 12px;
+    }
+
+    .org-panel__meta {
+      font-size: 0.76rem;
+      line-height: 1.4;
+    }
+
+    .org-panel__name-row h2,
+    .org-panel__name {
+      font-size: 0.95rem;
+    }
+
+    .modal-overlay,
+    .logout-confirm-overlay,
+    .voting-modal-backdrop,
+    .report-modal-overlay,
+    .view-section-overlay,
+    .remove-section-overlay,
+    .settings-dialog-overlay {
+      padding:
+        max(8px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+    }
+
+    .modal-dialog,
+    .logout-confirm-dialog,
+    .report-modal,
+    .report-delete-dialog,
+    .view-section-dialog,
+    .remove-section-dialog,
+    .voting-modal,
+    .settings-dialog {
+      width: 100%;
+      min-width: 0 !important;
+      max-width: 100%;
+      padding: 16px 14px;
+      border-radius: 12px;
+      max-height: calc(100dvh - 16px);
+    }
+
+    .modal-header h3,
+    .logout-confirm-header h3 {
+      font-size: 1rem;
+    }
+
+    .audit-row {
+      grid-template-columns: 1fr;
+      padding: 10px 12px;
+    }
+
+    .panel-card,
+    .home-card,
+    .org-panel {
+      border-radius: 12px;
+    }
+
+    .table-actions {
+      width: 100%;
+      justify-content: stretch;
+
+      .btn-icon,
+      button {
+        min-width: 44px;
+        min-height: 44px;
+      }
+    }
+  }
+
+  .admin-top-nav__logout-overlay {
+    padding:
+      max(10px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+  }
+
+  .admin-top-nav__logout-dialog {
+    padding: 18px 14px;
+  }
+
+  .auth-card__main {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+  }
+
+  .slider-ui {
+    border-radius: 12px;
+  }
+
+  .student-login {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+  }
+
+  .student-login__card {
+    padding: 18px 14px;
+    border-radius: 12px;
+  }
+}

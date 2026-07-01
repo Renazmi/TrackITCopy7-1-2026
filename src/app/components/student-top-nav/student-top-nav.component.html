@@ -1,0 +1,26 @@
+<header class="student-top-nav">
+  <div class="student-top-nav__brand">
+    <img src="assets/images/trackit-logo.png" alt="TrackIT" class="student-top-nav__logo" />
+    <div class="student-top-nav__meta">
+      <span class="student-top-nav__portal">Student Portal</span>
+      <span class="student-top-nav__user">{{ displayName }}</span>
+    </div>
+  </div>
+
+  <nav class="student-top-nav__links" aria-label="Student navigation">
+    <button
+      *ngFor="let link of visibleLinks"
+      type="button"
+      class="student-top-nav__link"
+      [class.student-top-nav__link--active]="activePage === link.id"
+      (click)="navigate(link.route)">
+      <ion-icon [name]="link.icon" aria-hidden="true"></ion-icon>
+      <span>{{ link.label }}</span>
+    </button>
+  </nav>
+
+  <button type="button" class="student-top-nav__logout" (click)="logout()" aria-label="Sign out">
+    <ion-icon name="log-out-outline" aria-hidden="true"></ion-icon>
+    <span>Sign out</span>
+  </button>
+</header>

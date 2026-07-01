@@ -1,3 +1,25 @@
+@if (showViewportRestriction) {
+  <div
+    class="viewport-restriction"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="viewport-restriction-title"
+    aria-describedby="viewport-restriction-desc">
+    <div class="viewport-restriction__card">
+      <ion-icon name="desktop-outline" class="viewport-restriction__icon" aria-hidden="true"></ion-icon>
+      <h2 id="viewport-restriction-title" class="viewport-restriction__title">Larger screen required</h2>
+      <p id="viewport-restriction-desc" class="viewport-restriction__text">
+        TrackIT admin is designed for displays at least <strong>18 inches</strong>.
+        Maximize your browser window or switch to a larger monitor to continue.
+      </p>
+      <p class="viewport-restriction__meta">
+        Minimum width: <strong>{{ minViewportWidth }}px</strong> ·
+        Current: <strong>{{ currentViewportWidth }}px</strong>
+      </p>
+    </div>
+  </div>
+}
+
 <ion-app>
-  <ion-router-outlet></ion-router-outlet>
+  <ion-router-outlet [animation]="pageTransition" [animated]="true"></ion-router-outlet>
 </ion-app>
